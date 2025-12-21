@@ -1,339 +1,359 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Avatar } from '../../components/ui/Avatar';
-import { Rating } from '../../components/ui/Rating';
-import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
-import { Select } from '../../components/ui/Select';
-import { api } from '../../services/api';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+    Search,
+    Filter,
+    Star,
+    MessageCircle,
+    Phone,
+    Video,
+    Flame,
+    ChevronDown
+} from 'lucide-react';
 
 export const AdvisorsPage = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
 
     const [advisors, setAdvisors] = useState([]);
-    const [categories, setCategories] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [showFilters, setShowFilters] = useState(false);
 
     const [filters, setFilters] = useState({
         searchQuery: searchParams.get('search') || '',
-        categories: searchParams.get('category') ? [searchParams.get('category')] : [],
+        specialty: searchParams.get('specialty') || '',
         minRating: searchParams.get('minRating') || '',
-        minPrice: searchParams.get('minPrice') || '',
-        maxPrice: searchParams.get('maxPrice') || '',
-        sortBy: searchParams.get('sortBy') || 'rating',
-        sortOrder: searchParams.get('sortOrder') || 'desc',
+        sortBy: searchParams.get('sortBy') || 'popular',
     });
 
+    // Mock data with images
     useEffect(() => {
-        loadData();
-    }, []);
-
-    useEffect(() => {
-        loadAdvisors();
-    }, [filters]);
-
-    const loadData = async () => {
-        const cats = await api.getCategories();
-        setCategories(cats);
-    };
-
-    const loadAdvisors = async () => {
-        setIsLoading(true);
-        try {
-            const data = await api.getAdvisors(filters);
-            setAdvisors(data);
-        } catch (error) {
-            console.error('Error loading advisors:', error);
-        } finally {
+        setTimeout(() => {
+            const mockAdvisors = [
+                {
+                    id: 1,
+                    name: 'พิมพ์ พยากรณ์',
+                    image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400',
+                    specialties: ['ไพ่ยิปซี', 'โหราศาสตร์', 'ไพ่ทาโรต์'],
+                    rating: 4.9,
+                    reviewCount: 88,
+                    price: 89,
+                    originalPrice: 189,
+                    isHot: true,
+                    isOnline: true,
+                    contactMethods: { chat: true, phone: true, video: true }
+                },
+                {
+                    id: 2,
+                    name: 'มายา',
+                    image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400',
+                    specialties: ['ไพ่ยิปซี', 'โหราศาสตร์', 'ดูดวงทั่วไป'],
+                    rating: 4.9,
+                    reviewCount: 30,
+                    price: 101,
+                    originalPrice: 201,
+                    isHot: false,
+                    isOnline: true,
+                    contactMethods: { chat: true, phone: true, video: true }
+                },
+                {
+                    id: 3,
+                    name: 'อภิธรรม ดวงดี',
+                    image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
+                    specialties: ['เลขศาสตร์', 'ฮวงจุ้ย', 'ดูดวงทั่วไป'],
+                    rating: 4.5,
+                    reviewCount: 15,
+                    price: 179,
+                    originalPrice: 279,
+                    isHot: false,
+                    isOnline: true,
+                    contactMethods: { chat: true, phone: true, video: true }
+                },
+                {
+                    id: 4,
+                    name: 'Vinayaka',
+                    image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400',
+                    specialties: ['ไพ่ยิปซี', 'โหราศาสตร์', 'ไพ่ทาโรต์'],
+                    rating: 5.0,
+                    reviewCount: 542,
+                    price: 49,
+                    originalPrice: 149,
+                    isHot: false,
+                    isOnline: true,
+                    contactMethods: { chat: true, phone: true, video: true }
+                },
+                {
+                    id: 5,
+                    name: 'ครูแก้ว',
+                    image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400',
+                    specialties: ['ดูดวงทั่วไป', 'โหราศาสตร์ไทย', 'ดวงชะตา'],
+                    rating: 4.8,
+                    reviewCount: 320,
+                    price: 120,
+                    originalPrice: 220,
+                    isHot: false,
+                    isOnline: true,
+                    contactMethods: { chat: true, phone: true, video: true }
+                },
+                {
+                    id: 6,
+                    name: 'อาจารย์สมชาย',
+                    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400',
+                    specialties: ['การเงิน', 'การงาน', 'ธุรกิจ'],
+                    rating: 4.7,
+                    reviewCount: 156,
+                    price: 99,
+                    originalPrice: 199,
+                    isHot: false,
+                    isOnline: false,
+                    contactMethods: { chat: true, phone: false, video: true }
+                }
+            ];
+            setAdvisors(mockAdvisors);
             setIsLoading(false);
-        }
-    };
+        }, 500);
+    }, []);
 
     const handleSearchChange = (e) => {
         setFilters(prev => ({ ...prev, searchQuery: e.target.value }));
     };
 
-    const handleFilterChange = (key, value) => {
-        setFilters(prev => ({ ...prev, [key]: value }));
-    };
-
-    const toggleCategory = (categoryId) => {
-        setFilters(prev => {
-            const categories = prev.categories.includes(categoryId)
-                ? prev.categories.filter(id => id !== categoryId)
-                : [...prev.categories, categoryId];
-            return { ...prev, categories };
-        });
-    };
-
     const clearFilters = () => {
         setFilters({
             searchQuery: '',
-            categories: [],
+            specialty: '',
             minRating: '',
-            minPrice: '',
-            maxPrice: '',
-            sortBy: 'rating',
-            sortOrder: 'desc',
+            sortBy: 'popular',
         });
-        setSearchParams({});
     };
 
-    const getCategoryById = (id) => {
-        return categories.find(cat => cat.id === id);
-    };
+    const specialties = [
+        'ทั้งหมด',
+        'ดูดวงทั่วไป',
+        'ความรัก',
+        'การเงิน',
+        'การงาน',
+        'ไพ่ทาโรต์',
+        'ไพ่ยิปซี',
+        'เลขศาสตร์',
+        'ฮวงจุ้ย'
+    ];
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-white to-purple-50">
+        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-purple-50">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-                <div className="container mx-auto px-6 py-6">
-                    <div className="flex items-center justify-between mb-6">
-                        <div>
-                            <h1 className="text-3xl font-extrabold mb-2">หมอดูและที่ปรึกษา</h1>
-                            <p className="text-gray-600">ค้นหาหมอดูที่เหมาะกับคุณ</p>
+            <div className="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm">
+                <div className="max-w-7xl mx-auto px-4 py-4">
+                    <div className="flex items-center gap-4 mb-3">
+                        <div className="flex-1">
+                            <h1 className="text-xl font-bold text-gray-900">หมอดูและที่ปรึกษา</h1>
+                            <p className="text-xs text-gray-600">พบ {advisors.length} นักพยากรณ์</p>
                         </div>
-                        <Button
-                            variant="outline"
-                            onClick={() => navigate('/')}
-                        >
-                            กลับหน้าแรก
-                        </Button>
                     </div>
 
-                    {/* Search Bar */}
-                    <div className="flex gap-4">
-                        <div className="flex-1">
-                            <Input
-                                placeholder="ค้นหาชื่อหมอดูหรือคำอธิบาย..."
+                    {/* Search & Filters */}
+                    <div className="flex gap-2">
+                        <div className="flex-1 relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                            <input
+                                type="text"
+                                placeholder="ค้นหาชื่อหรือความเชี่ยวชาญ..."
                                 value={filters.searchQuery}
                                 onChange={handleSearchChange}
-                                leftIcon={<Search className="w-5 h-5" />}
+                                className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                             />
                         </div>
-                        <Button
-                            variant={showFilters ? 'primary' : 'outline'}
+                        <button
                             onClick={() => setShowFilters(!showFilters)}
+                            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${showFilters
+                                    ? 'bg-purple-600 text-white'
+                                    : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
                         >
-                            <SlidersHorizontal className="w-5 h-5" />
-                            ตัวกรอง
-                        </Button>
+                            <Filter className="w-4 h-4" />
+                            <span className="hidden sm:inline">ตัวกรอง</span>
+                        </button>
                     </div>
+
+                    {/* Quick Filters */}
+                    {showFilters && (
+                        <div className="mt-3 pt-3 border-t border-gray-200">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">ความเชี่ยวชาญ</label>
+                                    <select
+                                        value={filters.specialty}
+                                        onChange={(e) => setFilters(prev => ({ ...prev, specialty: e.target.value }))}
+                                        className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    >
+                                        {specialties.map(spec => (
+                                            <option key={spec} value={spec === 'ทั้งหมด' ? '' : spec}>{spec}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">คะแนนขั้นต่ำ</label>
+                                    <select
+                                        value={filters.minRating}
+                                        onChange={(e) => setFilters(prev => ({ ...prev, minRating: e.target.value }))}
+                                        className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    >
+                                        <option value="">ทั้งหมด</option>
+                                        <option value="4.5">4.5+ ดาว</option>
+                                        <option value="4.0">4.0+ ดาว</option>
+                                        <option value="3.5">3.5+ ดาว</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">เรียงตาม</label>
+                                    <select
+                                        value={filters.sortBy}
+                                        onChange={(e) => setFilters(prev => ({ ...prev, sortBy: e.target.value }))}
+                                        className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    >
+                                        <option value="popular">ยอดนิยม</option>
+                                        <option value="rating">คะแนนสูงสุด</option>
+                                        <option value="price-low">ราคาต่ำ-สูง</option>
+                                        <option value="price-high">ราคาสูง-ต่ำ</option>
+                                    </select>
+                                </div>
+
+                                <div className="flex items-end">
+                                    <button
+                                        onClick={clearFilters}
+                                        className="w-full px-3 py-1.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                    >
+                                        ล้างตัวกรอง
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
-            <div className="container mx-auto px-6 py-8">
-                <div className="grid lg:grid-cols-4 gap-8">
-                    {/* Filters Sidebar */}
-                    <div className={`lg:block ${showFilters ? 'block' : 'hidden'}`}>
-                        <Card variant="elevated" padding="lg" className="sticky top-32">
-                            <div className="flex items-center justify-between mb-6">
-                                <h3 className="text-lg font-bold">ตัวกรอง</h3>
-                                {(filters.categories.length > 0 || filters.minRating || filters.minPrice || filters.maxPrice) && (
-                                    <button
-                                        onClick={clearFilters}
-                                        className="text-sm text-primary-600 hover:text-primary-700 font-semibold"
-                                    >
-                                        ล้างทั้งหมด
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="space-y-6">
-                                {/* Categories */}
-                                <div>
-                                    <h4 className="font-semibold mb-3">ประเภท</h4>
-                                    <div className="space-y-2">
-                                        {categories.map(category => (
-                                            <label
-                                                key={category.id}
-                                                className="flex items-center gap-2 cursor-pointer"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={filters.categories.includes(category.id)}
-                                                    onChange={() => toggleCategory(category.id)}
-                                                    className="w-4 h-4 rounded border-gray-300 text-primary-500 focus:ring-2 focus:ring-primary-500"
-                                                />
-                                                <span className="text-sm">{category.nameTh}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Rating Filter */}
-                                <div>
-                                    <h4 className="font-semibold mb-3">คะแนนขั้นต่ำ</h4>
-                                    <Select
-                                        value={filters.minRating}
-                                        onChange={(e) => handleFilterChange('minRating', e.target.value)}
-                                        options={[
-                                            { value: '', label: 'ทั้งหมด' },
-                                            { value: '4.5', label: '4.5 ดาวขึ้นไป' },
-                                            { value: '4.0', label: '4.0 ดาวขึ้นไป' },
-                                            { value: '3.5', label: '3.5 ดาวขึ้นไป' },
-                                        ]}
-                                    />
-                                </div>
-
-                                {/* Price Range */}
-                                <div>
-                                    <h4 className="font-semibold mb-3">ช่วงราคา (บาท/ชม.)</h4>
-                                    <div className="space-y-3">
-                                        <Input
-                                            type="number"
-                                            placeholder="ราคาต่ำสุด"
-                                            value={filters.minPrice}
-                                            onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                                        />
-                                        <Input
-                                            type="number"
-                                            placeholder="ราคาสูงสุด"
-                                            value={filters.maxPrice}
-                                            onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Sort By */}
-                                <div>
-                                    <h4 className="font-semibold mb-3">เรียงตาม</h4>
-                                    <Select
-                                        value={filters.sortBy}
-                                        onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-                                        options={[
-                                            { value: 'rating', label: 'คะแนนสูงสุด' },
-                                            { value: 'reviews', label: 'รีวิวมากสุด' },
-                                            { value: 'price', label: 'ราคา' },
-                                        ]}
-                                    />
-                                    <div className="mt-2 flex gap-2">
-                                        <Button
-                                            size="sm"
-                                            variant={filters.sortOrder === 'asc' ? 'primary' : 'outline'}
-                                            onClick={() => handleFilterChange('sortOrder', 'asc')}
-                                            className="flex-1"
-                                        >
-                                            น้อย → มาก
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant={filters.sortOrder === 'desc' ? 'primary' : 'outline'}
-                                            onClick={() => handleFilterChange('sortOrder', 'desc')}
-                                            className="flex-1"
-                                        >
-                                            มาก → น้อย
-                                        </Button>
-                                    </div>
+            {/* Advisors Grid */}
+            <div className="max-w-7xl mx-auto px-4 py-6">
+                {isLoading ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        {[...Array(10)].map((_, i) => (
+                            <div key={i} className="bg-white rounded-xl overflow-hidden shadow-sm animate-pulse">
+                                <div className="h-48 bg-gray-200" />
+                                <div className="p-3">
+                                    <div className="h-4 bg-gray-200 rounded w-3/4 mb-2" />
+                                    <div className="h-3 bg-gray-200 rounded w-1/2" />
                                 </div>
                             </div>
-                        </Card>
+                        ))}
                     </div>
+                ) : (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        {advisors.map(advisor => (
+                            <div
+                                key={advisor.id}
+                                onClick={() => navigate(`/advisor/${advisor.id}`)}
+                                className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer group"
+                            >
+                                {/* Image */}
+                                <div className="relative h-48 overflow-hidden">
+                                    <img
+                                        src={advisor.image}
+                                        alt={advisor.name}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    />
 
-                    {/* Advisors Grid */}
-                    <div className="lg:col-span-3">
-                        {/* Active Filters */}
-                        {filters.categories.length > 0 && (
-                            <div className="mb-6 flex flex-wrap gap-2">
-                                {filters.categories.map(catId => {
-                                    const category = getCategoryById(catId);
-                                    return category ? (
-                                        <Badge
-                                            key={catId}
-                                            variant="primary"
-                                            className="cursor-pointer"
-                                            onClick={() => toggleCategory(catId)}
-                                        >
-                                            {category.nameTh}
-                                            <X className="w-3 h-3 ml-1" />
-                                        </Badge>
-                                    ) : null;
-                                })}
-                            </div>
-                        )}
+                                    {/* Badges */}
+                                    <div className="absolute top-2 left-2 flex gap-2">
+                                        {advisor.isHot && (
+                                            <div className="px-2 py-1 bg-red-500 text-white rounded-md text-xs font-bold flex items-center gap-1">
+                                                <Flame className="w-3 h-3" />
+                                                HOT
+                                            </div>
+                                        )}
+                                    </div>
 
-                        {/* Results Count */}
-                        <p className="text-gray-600 mb-6">
-                            พบ {advisors.length} หมอดู
-                        </p>
+                                    {/* Online Status */}
+                                    {advisor.isOnline && (
+                                        <div className="absolute top-2 right-2 px-2 py-1 bg-green-500 text-white rounded-full text-xs font-semibold flex items-center gap-1">
+                                            <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                                            ออนไลน์
+                                        </div>
+                                    )}
+                                </div>
 
-                        {/* Loading State */}
-                        {isLoading ? (
-                            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                {[...Array(6)].map((_, i) => (
-                                    <Card key={i} variant="elevated" padding="lg" className="animate-pulse">
-                                        <div className="h-48 bg-gray-200 rounded-lg mb-4" />
-                                        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2" />
-                                        <div className="h-4 bg-gray-200 rounded w-1/2" />
-                                    </Card>
-                                ))}
-                            </div>
-                        ) : advisors.length === 0 ? (
-                            <Card variant="elevated" padding="lg" className="text-center py-12">
-                                <p className="text-gray-500 text-lg">ไม่พบหมอดูที่ตรงกับเงื่อนไข</p>
-                                <Button variant="outline" onClick={clearFilters} className="mt-4">
-                                    ล้างตัวกรอง
-                                </Button>
-                            </Card>
-                        ) : (
-                            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                {advisors.map(advisor => (
-                                    <Card
-                                        key={advisor.id}
-                                        variant="elevated"
-                                        hoverable
-                                        padding="lg"
-                                        className="cursor-pointer"
-                                        onClick={() => navigate(`/advisor/${advisor.id}`)}
-                                    >
-                                        <div className="flex flex-col items-center text-center mb-4">
-                                            <Avatar
-                                                src={advisor.avatar}
-                                                alt={advisor.name}
-                                                size="xl"
-                                                className="mb-4"
+                                {/* Content */}
+                                <div className="p-3">
+                                    {/* Name */}
+                                    <h3 className="font-bold text-gray-900 mb-1 truncate">{advisor.name}</h3>
+
+                                    {/* Specialties */}
+                                    <p className="text-xs text-gray-600 mb-2 line-clamp-1">
+                                        {advisor.specialties.join(', ')}
+                                    </p>
+
+                                    {/* Contact Methods */}
+                                    <div className="flex items-center gap-2 mb-2">
+                                        {advisor.contactMethods.chat && (
+                                            <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center">
+                                                <MessageCircle className="w-3 h-3 text-blue-600" />
+                                            </div>
+                                        )}
+                                        {advisor.contactMethods.phone && (
+                                            <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
+                                                <Phone className="w-3 h-3 text-green-600" />
+                                            </div>
+                                        )}
+                                        {advisor.contactMethods.video && (
+                                            <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center">
+                                                <Video className="w-3 h-3 text-purple-600" />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Rating */}
+                                    <div className="flex items-center gap-1 mb-3">
+                                        {[...Array(5)].map((_, i) => (
+                                            <Star
+                                                key={i}
+                                                className={`w-3 h-3 ${i < Math.floor(advisor.rating)
+                                                        ? 'text-yellow-400 fill-current'
+                                                        : 'text-gray-300'
+                                                    }`}
                                             />
-                                            <Badge variant="success" size="sm">
-                                                พร้อมให้บริการ
-                                            </Badge>
-                                        </div>
+                                        ))}
+                                        <span className="text-xs font-bold text-gray-900 ml-1">{advisor.rating}</span>
+                                        <span className="text-xs text-gray-500">({advisor.reviewCount})</span>
+                                    </div>
 
-                                        <h3 className="text-xl font-bold mb-2">{advisor.name}</h3>
-                                        <Rating value={advisor.rating} showValue size="sm" className="mb-3" />
-
-                                        <p className="text-sm text-gray-600 line-clamp-2 mb-4">
-                                            {advisor.bio}
-                                        </p>
-
-                                        {/* Categories */}
-                                        <div className="flex flex-wrap gap-2 mb-4">
-                                            {advisor.categories.slice(0, 2).map(catId => {
-                                                const cat = getCategoryById(catId);
-                                                return cat ? (
-                                                    <Badge key={catId} variant="secondary" size="sm">
-                                                        {cat.nameTh}
-                                                    </Badge>
-                                                ) : null;
-                                            })}
-                                        </div>
-
-                                        <div className="flex items-center justify-between pt-4 border-t-2 border-gray-100">
-                                            <span className="text-sm text-gray-600">เริ่มต้น</span>
-                                            <span className="text-xl font-extrabold text-primary-600">
-                                                ฿{advisor.pricePerHour}/ชม.
-                                            </span>
-                                        </div>
-                                    </Card>
-                                ))}
+                                    {/* Price & Action */}
+                                    <div className="flex items-center justify-between">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                navigate(`/advisor/${advisor.id}`);
+                                            }}
+                                            className="text-xs text-purple-600 hover:text-purple-700 font-semibold"
+                                        >
+                                            โปรไฟล์
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                navigate(`/advisor/${advisor.id}`);
+                                            }}
+                                            className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full text-xs font-bold hover:shadow-lg transition-all flex items-center gap-1"
+                                        >
+                                            <span>฿</span>
+                                            <span>{advisor.price}-{advisor.originalPrice}</span>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-                        )}
+                        ))}
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );
