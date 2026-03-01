@@ -21,9 +21,19 @@ export const Avatar = ({ src, alt, fallback, size = 'md', className = '' }) => {
     return (
         <AvatarPrimitive.Root className={`inline-flex select-none items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-500 to-primary-400 ${sizes[size]} ${className}`}>
             <AvatarPrimitive.Image
-                src={src}
+                src={src && !src.includes('via.placeholder.com') && !src.includes('placeholder') && !src.includes('placeholder.com') && src.startsWith('http') ? src : undefined}
                 alt={alt || 'Avatar'}
                 className="h-full w-full object-cover"
+                onError={(e) => {
+                    // Prevent broken image icon from showing
+                    e.target.style.display = 'none';
+                }}
+                onLoadError={(e) => {
+                    // Suppress placeholder.com errors
+                    if (e.target.src && e.target.src.includes('placeholder.com')) {
+                        e.target.style.display = 'none';
+                    }
+                }}
             />
             <AvatarPrimitive.Fallback className="flex h-full w-full items-center justify-center font-semibold text-white">
                 {getInitials(fallback)}

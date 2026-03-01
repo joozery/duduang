@@ -10,20 +10,30 @@ import { AdminLayout } from './components/admin/AdminLayout';
 import { LandingPage } from './pages/user/LandingPage';
 import { LoginPage } from './pages/user/LoginPage';
 import { RegisterPage } from './pages/user/RegisterPage';
+import { ForgotPasswordPage } from './pages/user/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/user/ResetPasswordPage';
 import { AdvisorsPage } from './pages/user/AdvisorsPage';
 import { AdvisorDetailPage } from './pages/user/AdvisorDetailPage';
 import { AdvisorProfilePage } from './pages/user/AdvisorProfilePage';
+import { AdvisorProfilePage as AdvisorMyProfilePage } from './pages/advisor/AdvisorProfilePage';
 import { ArticleDetailPage } from './pages/user/ArticleDetailPage';
 import { ArticlesPage } from './pages/user/ArticlesPage';
 import { BookingPage } from './pages/user/BookingPage';
 import { ProfilePage } from './pages/user/ProfilePage';
 import { MyBookingsPage } from './pages/user/MyBookingsPage';
 import { CreditsPage } from './pages/user/CreditsPage';
+import { LineCallbackPage } from './pages/user/LineCallbackPage';
+import { BroadcastPage } from './pages/user/BroadcastPage';
+import { BroadcastListPage } from './pages/user/BroadcastListPage';
+import { BroadcastDetailPage } from './pages/user/BroadcastDetailPage';
+import { MyFavoritesPage } from './pages/user/MyFavoritesPage';
 
 // Advisor Pages
 import { AdvisorDashboardPage } from './pages/advisor/AdvisorDashboardPage';
 import { AdvisorSchedulePage } from './pages/advisor/AdvisorSchedulePage';
 import { AdvisorRegistrationPage } from './pages/AdvisorRegistrationPage';
+import { WithdrawalHistoryPage } from './pages/advisor/WithdrawalHistoryPage';
+import { AdvisorPolicyPage } from './pages/advisor/AdvisorPolicyPage';
 
 // Admin Pages
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
@@ -31,6 +41,18 @@ import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AdminManagementPage } from './pages/admin/AdminManagementPage';
 import { AdminArticlesPage } from './pages/admin/AdminArticlesPage';
+import { AdminBannersPage } from './pages/admin/AdminBannersPage';
+import { AdminWithdrawalsPage } from './pages/admin/AdminWithdrawalsPage';
+import { AdminReviewsPage } from './pages/admin/AdminReviewsPage';
+import { AdminAdvisorsPage } from './pages/admin/AdminAdvisorsPage';
+import { AdminCreditsPage } from './pages/admin/AdminCreditsPage';
+import { AdminCreditSettingsPage } from './pages/admin/AdminCreditSettingsPage';
+import { AdminReportsPage } from './pages/admin/AdminReportsPage';
+import { AdminTransactionPage } from './pages/admin/AdminTransactionPage';
+import { AdminSpecialtiesPage } from './pages/admin/AdminSpecialtiesPage';
+import { AdminSiteSettingsPage } from './pages/admin/AdminSiteSettingsPage';
+import { AdminAdvisorPolicyPage } from './pages/admin/AdminAdvisorPolicyPage';
+import { AdminRankSettingsPage } from './pages/admin/AdminRankSettingsPage';
 
 // Shared Pages
 import { VideoCallPage } from './pages/VideoCallPage';
@@ -39,6 +61,8 @@ import { ChatPage } from './pages/ChatPage';
 // Legal Pages
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsOfServicePage } from './pages/TermsOfServicePage';
+import { AboutPage } from './pages/AboutPage';
+import { ContactPage } from './pages/ContactPage';
 
 // Payment Pages
 import { PaymentPage } from './pages/PaymentPage';
@@ -52,11 +76,46 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import './styles/global.css';
 
 function App() {
+    // Audio Unlocker for Autoplay Policy
+    React.useEffect(() => {
+        const unlockAudio = () => {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+                const ctx = new AudioContext();
+                const buffer = ctx.createBuffer(1, 1, 22050);
+                const source = ctx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(ctx.destination);
+                source.start(0);
+
+                // Resume if suspended
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+
+                console.log('🔊 Audio Context Unlocked');
+                window.removeEventListener('click', unlockAudio);
+                window.removeEventListener('touchstart', unlockAudio);
+                window.removeEventListener('keydown', unlockAudio);
+            }
+        };
+
+        window.addEventListener('click', unlockAudio);
+        window.addEventListener('touchstart', unlockAudio);
+        window.addEventListener('keydown', unlockAudio);
+
+        return () => {
+            window.removeEventListener('click', unlockAudio);
+            window.removeEventListener('touchstart', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+        };
+    }, []);
+
     return (
         <HelmetProvider>
             <AuthProvider>
-                <NotificationProvider>
-                    <BrowserRouter>
+                <BrowserRouter>
+                    <NotificationProvider>
                         <Routes>
                             {/* Admin Login - No Layout */}
                             <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -78,13 +137,44 @@ function App() {
                                 </ProtectedRoute>
                             } />
                             <Route path="/admin/advisors" element={
-                                <AdminLayout>
-                                    <div>
-                                        <h1 className="text-2xl font-bold text-gray-900 mb-2">จัดการหมอดู</h1>
-                                        <p className="text-gray-600">จัดการข้อมูลหมอดูทั้งหมดในระบบ</p>
-                                    </div>
-                                </AdminLayout>
+                                <ProtectedRoute requiredRole="admin">
+                                    <AdminAdvisorsPage />
+                                </ProtectedRoute>
                             } />
+                            <Route path="/admin/credits" element={
+                                <ProtectedRoute requiredRole="admin">
+                                    <AdminCreditsPage />
+                                </ProtectedRoute>
+                            } />
+
+
+                            <Route path="/admin/credit-settings" element={
+                                <ProtectedRoute requiredRole="admin">
+                                    <AdminCreditSettingsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/admin/rank-settings" element={
+                                <ProtectedRoute requiredRole="admin">
+                                    <AdminRankSettingsPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/admin/site-settings" element={
+                                <ProtectedRoute requiredRole="admin">
+                                    <AdminLayout>
+                                        <AdminSiteSettingsPage />
+                                    </AdminLayout>
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/admin/advisor-policy" element={
+                                <ProtectedRoute requiredRole="admin">
+                                    <AdminLayout>
+                                        <AdminAdvisorPolicyPage />
+                                    </AdminLayout>
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/admin/banners" element={<AdminBannersPage />} />
+                            <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
+                            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
                             <Route path="/admin/articles" element={<AdminArticlesPage />} />
                             <Route path="/admin/bookings" element={
                                 <AdminLayout>
@@ -102,12 +192,20 @@ function App() {
                                     </div>
                                 </AdminLayout>
                             } />
+
                             <Route path="/admin/reports" element={
                                 <AdminLayout>
-                                    <div>
-                                        <h1 className="text-2xl font-bold text-gray-900 mb-2">รายงาน</h1>
-                                        <p className="text-gray-600">ดูรายงานและสถิติต่างๆ</p>
-                                    </div>
+                                    <AdminReportsPage />
+                                </AdminLayout>
+                            } />
+                            <Route path="/admin/transactions" element={
+                                <AdminLayout>
+                                    <AdminTransactionPage />
+                                </AdminLayout>
+                            } />
+                            <Route path="/admin/specialties" element={
+                                <AdminLayout>
+                                    <AdminSpecialtiesPage />
                                 </AdminLayout>
                             } />
                             <Route path="/admin/settings" element={
@@ -123,6 +221,9 @@ function App() {
                             {/* Auth Routes - No Layout */}
                             <Route path="/login" element={<LoginPage />} />
                             <Route path="/register" element={<RegisterPage />} />
+                            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                            <Route path="/reset-password/:resetToken" element={<ResetPasswordPage />} />
+                            <Route path="/auth/line/callback" element={<LineCallbackPage />} />
 
                             {/* Main App Routes with Layout */}
                             <Route element={<Layout />}>
@@ -139,10 +240,36 @@ function App() {
                                 <Route path="/profile" element={<ProfilePage />} />
                                 <Route path="/my-bookings" element={<MyBookingsPage />} />
                                 <Route path="/credits" element={<CreditsPage />} />
+                                <Route path="/wallet" element={<CreditsPage />} />
+                                <Route path="/history" element={<MyBookingsPage />} />
+                                <Route path="/settings" element={<ProfilePage />} />
+                                <Route path="/broadcast" element={<BroadcastPage />} />
+                                <Route path="/broadcasts" element={<BroadcastListPage />} />
+                                <Route path="/broadcast/:id" element={<BroadcastDetailPage />} />
+                                <Route path="/favorites" element={
+                                    <ProtectedRoute>
+                                        <MyFavoritesPage />
+                                    </ProtectedRoute>
+                                } />
                                 <Route path="/chat/:bookingId" element={<ChatPage />} />
 
                                 {/* Advisor Routes */}
                                 <Route path="/advisor-dashboard" element={<AdvisorDashboardPage />} />
+                                <Route path="/advisor/policy" element={
+                                    <ProtectedRoute requiredRole="advisor">
+                                        <AdvisorPolicyPage />
+                                    </ProtectedRoute>
+                                } />
+                                <Route path="/advisor/withdrawals" element={
+                                    <ProtectedRoute requiredRole="advisor">
+                                        <WithdrawalHistoryPage />
+                                    </ProtectedRoute>
+                                } />
+                                <Route path="/advisor-profile" element={
+                                    <ProtectedRoute requiredRole="advisor">
+                                        <AdvisorMyProfilePage />
+                                    </ProtectedRoute>
+                                } />
                                 <Route path="/advisor-schedule" element={<AdvisorSchedulePage />} />
                                 <Route path="/become-advisor" element={<AdvisorRegistrationPage />} />
 
@@ -157,6 +284,8 @@ function App() {
                                 {/* Legal Pages */}
                                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                                 <Route path="/terms" element={<TermsOfServicePage />} />
+                                <Route path="/about" element={<AboutPage />} />
+                                <Route path="/contact" element={<ContactPage />} />
                             </Route>
 
                             <Route path="*" element={<Navigate to="/" replace />} />
@@ -164,10 +293,10 @@ function App() {
 
                         {/* Cookie Consent Banner */}
                         <CookieConsent />
-                    </BrowserRouter>
-                </NotificationProvider>
+                    </NotificationProvider>
+                </BrowserRouter>
             </AuthProvider>
-        </HelmetProvider>
+        </HelmetProvider >
     );
 }
 

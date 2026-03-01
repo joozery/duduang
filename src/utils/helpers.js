@@ -25,6 +25,11 @@ export const formatCurrency = (amount, currency = 'THB') => {
     }).format(amount);
 };
 
+// Credits formatting
+export const formatCredits = (amount) => {
+    return `${new Intl.NumberFormat('th-TH').format(amount)} เครดิต`;
+};
+
 export const formatNumber = (num) => {
     return new Intl.NumberFormat('th-TH').format(num);
 };

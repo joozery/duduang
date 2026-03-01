@@ -27,6 +27,17 @@ export const protect = async (req, res, next) => {
     }
 };
 
+export const admin = (req, res, next) => {
+    if (req.user && req.user.role === 'admin') {
+        next();
+    } else {
+        res.status(403).json({
+            success: false,
+            message: 'สำหรับผู้ดูแลระบบเท่านั้น'
+        });
+    }
+};
+
 export const authorize = (...roles) => {
     return (req, res, next) => {
         if (!roles.includes(req.user.role)) {
@@ -35,6 +46,40 @@ export const authorize = (...roles) => {
                 message: 'คุณไม่มีสิทธิ์เข้าถึง'
             });
         }
+        next();
+    };
+};
+
+export const checkPermission = (resource, action) => {
+    return (req, res, next) => {
+        // Only check permissions for admins
+        if (req.user.role !== 'admin') {
+            return next(); // Or deny if strict
+        }
+
+        // If permissions field is empty or undefined, assume Super Admin (Full Access)
+        // This is important for existing admins
+        if (!req.user.permissions || req.user.permissions.size === 0) {
+            return next();
+        }
+
+        const resourcePermissions = req.user.permissions.get(resource);
+
+        if (!resourcePermissions) {
+            return res.status(403).json({
+                success: false,
+                message: `ไม่มีสิทธิ์เข้าถึงส่วนนี้ (${resource})`
+            });
+        }
+
+        // Check specific action (view, create, edit, delete)
+        if (!resourcePermissions[action]) {
+            return res.status(403).json({
+                success: false,
+                message: `ไม่มีสิทธิ์ดำเนินการนี้ (${action} ${resource})`
+            });
+        }
+
         next();
     };
 };

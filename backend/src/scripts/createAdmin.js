@@ -10,7 +10,7 @@ const createAdmin = async () => {
         await connectDB();
 
         // Check if user already exists
-        const existingUser = await User.findOne({ email: 'zerryboy128@gmail.com' });
+        const existingUser = await User.findOne({ email: 'zerryboy28@gmail.com' });
 
         if (existingUser) {
             console.log('⚠️  User already exists!');
@@ -25,7 +25,7 @@ const createAdmin = async () => {
             // Create new admin user
             const admin = await User.create({
                 name: 'Admin Zerryboy',
-                email: 'zerryboy128@gmail.com',
+                email: 'zerryboy28@gmail.com',
                 password: 'joozery1234',
                 role: 'admin',
                 credits: 10000
@@ -35,7 +35,7 @@ const createAdmin = async () => {
         }
 
         console.log('\n📝 Admin Login Credentials:');
-        console.log('Email: zerryboy128@gmail.com');
+        console.log('Email: zerryboy28@gmail.com');
         console.log('Password: joozery1234');
         console.log('Role: admin');
 

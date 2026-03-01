@@ -1,10 +1,31 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+// Use production API URL if in production, otherwise use env or default
+const getApiUrl = () => {
+    // Check if we're in browser environment
+    if (typeof window !== 'undefined') {
+        // In production (using the actual domain), use the API subdomain
+        const hostname = window.location.hostname;
+        if (hostname.includes('xn--24-3qi3ca8iof.com') || hostname.includes('ดูดวง24.com')) {
+            return 'https://api.xn--24-3qi3ca8iof.com/api';
+        }
+    }
+    
+    // Use environment variable if set (for development)
+    if (import.meta.env.VITE_API_URL) {
+        return import.meta.env.VITE_API_URL;
+    }
+    
+    // Default to relative path for same-origin requests
+    return '/api';
+};
+
+const API_URL = getApiUrl();
 
 // Create axios instance
 const axiosInstance = axios.create({
     baseURL: API_URL,
+    timeout: 10000, // 10 seconds default timeout
     headers: {
         'Content-Type': 'application/json'
     }

@@ -40,7 +40,7 @@ export const ArticleDetailPage = () => {
                 // Format article data
                 const formattedArticle = {
                     ...data,
-                    coverImage: data.coverImage?.url || 'https://via.placeholder.com/1200x600',
+                    coverImage: data.coverImage?.url || null,
                     author: {
                         name: data.author?.name || 'Admin',
                         bio: 'ผู้เชี่ยวชาญด้านโหราศาสตร์', // Placeholder bio if not in DB
@@ -66,7 +66,7 @@ export const ArticleDetailPage = () => {
                     .map(a => ({
                         id: a._id,
                         title: a.title,
-                        image: a.coverImage?.url || 'https://via.placeholder.com/400x200',
+                        image: a.coverImage?.url || null,
                         category: a.category,
                         date: new Date(a.publishedAt).toLocaleDateString('th-TH', {
                             year: 'numeric',
@@ -208,7 +208,7 @@ export const ArticleDetailPage = () => {
 
             <div className="min-h-screen bg-gradient-to-br from-gray-50 to-purple-50">
                 {/* Hero Section */}
-                <div className="relative h-96 bg-gradient-to-r from-purple-900 to-pink-900 overflow-hidden">
+                <div className="relative min-h-[300px] md:min-h-[400px] bg-gradient-to-r from-purple-900 to-pink-900 overflow-hidden flex flex-col justify-end">
                     <img
                         src={article.coverImage}
                         alt={article.title}
@@ -216,38 +216,38 @@ export const ArticleDetailPage = () => {
                     />
                     <div className="absolute inset-0 bg-black/40"></div>
 
-                    <div className="relative max-w-6xl mx-auto px-4 h-full flex flex-col justify-end pb-12">
+                    <div className="relative max-w-6xl mx-auto px-4 w-full pt-16 pb-8 md:pb-12">
                         <button
                             onClick={() => navigate('/articles')}
-                            className="flex items-center gap-2 text-white/90 hover:text-white transition-colors mb-6 w-fit"
+                            className="flex items-center gap-2 text-white/90 hover:text-white transition-colors mb-4 md:mb-6 w-fit"
                         >
                             <ArrowLeft className="w-5 h-5" />
-                            <span className="font-medium">กลับไปหน้าบทความ</span>
+                            <span className="font-medium text-sm md:text-base">กลับไปหน้าบทความ</span>
                         </button>
 
-                        <span className="inline-block px-3 py-1 bg-purple-600 text-white rounded-full text-sm font-semibold mb-4 w-fit">
+                        <span className="inline-block px-3 py-1 md:px-4 md:py-1.5 bg-purple-600 text-white rounded-full text-xs md:text-sm font-semibold mb-3 md:mb-4 w-fit">
                             {article.category}
                         </span>
 
-                        <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 leading-tight">
+                        <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold text-white mb-3 md:mb-4 leading-snug md:leading-tight">
                             {article.title}
                         </h1>
 
-                        <div className="flex flex-wrap items-center gap-4 text-white/90 text-sm">
-                            <div className="flex items-center gap-2">
-                                <Calendar className="w-4 h-4" />
+                        <div className="flex flex-wrap items-center gap-3 md:gap-4 text-white/90 text-xs md:text-sm">
+                            <div className="flex items-center gap-1.5 md:gap-2">
+                                <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
                                 <span>{new Date(article.publishedAt).toLocaleDateString('th-TH', {
                                     year: 'numeric',
                                     month: 'long',
                                     day: 'numeric'
                                 })}</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <Clock className="w-4 h-4" />
+                            <div className="flex items-center gap-1.5 md:gap-2">
+                                <Clock className="w-3.5 h-3.5 md:w-4 md:h-4" />
                                 <span>อ่าน {article.readTime} นาที</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <Eye className="w-4 h-4" />
+                            <div className="flex items-center gap-1.5 md:gap-2">
+                                <Eye className="w-3.5 h-3.5 md:w-4 md:h-4" />
                                 <span>{article.views.toLocaleString()} ครั้ง</span>
                             </div>
                         </div>
@@ -275,9 +275,10 @@ export const ArticleDetailPage = () => {
                             </div>
 
                             {/* Article Content */}
-                            <article className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-6 prose prose-lg max-w-none">
-                                <div dangerouslySetInnerHTML={{ __html: article.content }} />
+                            <article className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 md:p-8 mb-6 prose prose-base md:prose-lg max-w-none break-words overflow-hidden w-full [&>p]:max-w-full [&>img]:max-w-full [&>img]:h-auto">
+                                <div dangerouslySetInnerHTML={{ __html: article.content }} className="w-full max-w-full overflow-hidden" />
                             </article>
+
 
                             {/* Tags */}
                             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">

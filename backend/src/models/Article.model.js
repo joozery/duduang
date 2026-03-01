@@ -69,10 +69,16 @@ const articleSchema = new mongoose.Schema({
 // Auto-generate slug from title
 articleSchema.pre('save', function (next) {
     if (this.isModified('title') && !this.slug) {
-        this.slug = this.title
+        let slug = this.title
             .toLowerCase()
-            .replace(/[^\w ]+/g, '')
+            .replace(/[^\w\u0E00-\u0E7F ]+/g, '') // Allow Thai characters
             .replace(/ +/g, '-');
+
+        if (!slug || slug.length === 0) {
+            slug = `article-${Date.now()}`;
+        }
+
+        this.slug = slug;
     }
     next();
 });

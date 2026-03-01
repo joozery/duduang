@@ -20,10 +20,13 @@ export const AdminLoginPage = () => {
         setLoading(true);
 
         try {
-            const result = await login(formData.email, formData.password);
+            const result = await login({
+                email: formData.email,
+                password: formData.password
+            });
 
             // Check if user is admin
-            if (result.user.role !== 'admin') {
+            if (result?.user?.role !== 'admin') {
                 setError('คุณไม่มีสิทธิ์เข้าถึงระบบผู้ดูแล');
                 setLoading(false);
                 return;

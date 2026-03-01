@@ -34,7 +34,7 @@ export const AdvisorProfilePage = () => {
             id: id,
             name: 'หมอดูแนะนำ',
             displayName: 'อาจารย์สมชาย',
-            avatar: 'https://via.placeholder.com/200',
+            avatar: null,
             rating: 4.9,
             reviewCount: 156,
             consultationCount: 1250,
@@ -75,7 +75,7 @@ export const AdvisorProfilePage = () => {
         setAdvisor(mockAdvisor);
     }, [id]);
 
-    const handleChat = () => {
+    const handleChat = async () => {
         if (!isAuthenticated) {
             Swal.fire({
                 icon: 'warning',
@@ -92,7 +92,72 @@ export const AdvisorProfilePage = () => {
             });
             return;
         }
-        navigate(`/chat/${advisor.id}`);
+
+        // Show confirmation dialog
+        const result = await Swal.fire({
+            title: 'ยืนยันการแชท',
+            html: `
+                <div class="text-left">
+                    <p class="mb-2">นักพยากรณ์: <strong>${advisor.displayName}</strong></p>
+                    <p class="mb-2">ราคา: <strong>${advisor.price} เครดิต</strong></p>
+                    <p class="mb-2">ระยะเวลา: <strong>${advisor.sessionDuration} นาที</strong></p>
+                    <p class="text-sm text-gray-600 mt-4">เครดิตของคุณ: ${user?.credits || 0} เครดิต</p>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#9333ea',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'ยืนยัน',
+            cancelButtonText: 'ยกเลิก'
+        });
+
+        if (!result.isConfirmed) return;
+
+        // Show loading
+        Swal.fire({
+            title: 'กำลังสร้างห้องแชท...',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            // Create booking
+            const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://api.xn--24-3qi3ca8iof.com'}/api/bookings`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                body: JSON.stringify({
+                    advisorId: advisor._id,
+                    method: 'chat',
+                    duration: advisor.sessionDuration || 30,
+                    service: 'ดูดวง'
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'ไม่สามารถสร้างการจองได้');
+            }
+
+            Swal.close();
+
+            // Navigate to chat with booking ID
+            navigate(`/chat/${data.data._id}`);
+        } catch (error) {
+            console.error('Error creating booking:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: error.message || 'ไม่สามารถสร้างห้องแชทได้',
+                confirmButtonColor: '#9333ea'
+            });
+        }
     };
 
     const handleAudioCall = () => {
@@ -118,9 +183,9 @@ export const AdvisorProfilePage = () => {
             html: `
                 <div class="text-left">
                     <p class="mb-2">นักพยากรณ์: <strong>${advisor.displayName}</strong></p>
-                    <p class="mb-2">ราคา: <strong>${advisor.price} บาท</strong></p>
+                    <p class="mb-2">ราคา: <strong>${advisor.price} เครดิต</strong></p>
                     <p class="mb-2">ระยะเวลา: <strong>${advisor.sessionDuration} นาที</strong></p>
-                    <p class="text-sm text-gray-600 mt-4">เครดิตของคุณ: ${user?.credits || 0} บาท</p>
+                    <p class="text-sm text-gray-600 mt-4">เครดิตของคุณ: ${user?.credits || 0} เครดิต</p>
                 </div>
             `,
             icon: 'question',
@@ -159,9 +224,9 @@ export const AdvisorProfilePage = () => {
             html: `
                 <div class="text-left">
                     <p class="mb-2">นักพยากรณ์: <strong>${advisor.displayName}</strong></p>
-                    <p class="mb-2">ราคา: <strong>${advisor.price} บาท</strong></p>
+                    <p class="mb-2">ราคา: <strong>${advisor.price} เครดิต</strong></p>
                     <p class="mb-2">ระยะเวลา: <strong>${advisor.sessionDuration} นาที</strong></p>
-                    <p class="text-sm text-gray-600 mt-4">เครดิตของคุณ: ${user?.credits || 0} บาท</p>
+                    <p class="text-sm text-gray-600 mt-4">เครดิตของคุณ: ${user?.credits || 0} เครดิต</p>
                 </div>
             `,
             icon: 'question',
@@ -272,8 +337,8 @@ export const AdvisorProfilePage = () => {
                                         <button
                                             onClick={handleFavorite}
                                             className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${isFavorite
-                                                    ? 'bg-red-100 text-red-600'
-                                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                                ? 'bg-red-100 text-red-600'
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                                 }`}
                                         >
                                             <Heart className={`w-5 h-5 ${isFavorite ? 'fill-current' : ''}`} />
@@ -301,7 +366,7 @@ export const AdvisorProfilePage = () => {
                                     </div>
                                     <div className="flex items-center gap-2 px-3 py-1.5 bg-green-50 rounded-lg">
                                         <DollarSign className="w-4 h-4 text-green-600" />
-                                        <span className="text-sm font-bold text-gray-900">{advisor.price} บาท</span>
+                                        <span className="text-sm font-bold text-gray-900">{advisor.price} เครดิต</span>
                                         <span className="text-xs text-gray-600">/ {advisor.sessionDuration} นาที</span>
                                     </div>
                                 </div>
@@ -354,8 +419,8 @@ export const AdvisorProfilePage = () => {
                             <button
                                 onClick={() => setSelectedTab('about')}
                                 className={`flex-1 px-6 py-4 text-sm font-semibold transition-colors ${selectedTab === 'about'
-                                        ? 'text-purple-600 border-b-2 border-purple-600'
-                                        : 'text-gray-600 hover:text-gray-900'
+                                    ? 'text-purple-600 border-b-2 border-purple-600'
+                                    : 'text-gray-600 hover:text-gray-900'
                                     }`}
                             >
                                 เกี่ยวกับ
@@ -363,8 +428,8 @@ export const AdvisorProfilePage = () => {
                             <button
                                 onClick={() => setSelectedTab('reviews')}
                                 className={`flex-1 px-6 py-4 text-sm font-semibold transition-colors ${selectedTab === 'reviews'
-                                        ? 'text-purple-600 border-b-2 border-purple-600'
-                                        : 'text-gray-600 hover:text-gray-900'
+                                    ? 'text-purple-600 border-b-2 border-purple-600'
+                                    : 'text-gray-600 hover:text-gray-900'
                                     }`}
                             >
                                 รีวิว ({advisor.reviewCount})
@@ -372,8 +437,8 @@ export const AdvisorProfilePage = () => {
                             <button
                                 onClick={() => setSelectedTab('schedule')}
                                 className={`flex-1 px-6 py-4 text-sm font-semibold transition-colors ${selectedTab === 'schedule'
-                                        ? 'text-purple-600 border-b-2 border-purple-600'
-                                        : 'text-gray-600 hover:text-gray-900'
+                                    ? 'text-purple-600 border-b-2 border-purple-600'
+                                    : 'text-gray-600 hover:text-gray-900'
                                     }`}
                             >
                                 ตารางเวลา
@@ -452,8 +517,8 @@ export const AdvisorProfilePage = () => {
                                             <div
                                                 key={day}
                                                 className={`p-3 rounded-lg text-center ${available
-                                                        ? 'bg-green-100 text-green-700'
-                                                        : 'bg-gray-100 text-gray-400'
+                                                    ? 'bg-green-100 text-green-700'
+                                                    : 'bg-gray-100 text-gray-400'
                                                     }`}
                                             >
                                                 <p className="text-sm font-semibold">{dayNames[day]}</p>

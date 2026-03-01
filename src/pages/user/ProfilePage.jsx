@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -16,6 +16,7 @@ import {
     CreditCard
 } from 'lucide-react';
 import Swal from 'sweetalert2';
+import axiosInstance from '../../services/axios';
 
 export const ProfilePage = () => {
     const { user, updateProfile } = useAuth();
@@ -27,7 +28,10 @@ export const ProfilePage = () => {
         phone: user?.phone || '',
     });
     const [isEditing, setIsEditing] = useState(false);
+
     const [isSaving, setIsSaving] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
+    const fileInputRef = useRef(null);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -68,6 +72,68 @@ export const ProfilePage = () => {
         });
     };
 
+    const handleImageClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleImageChange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            Swal.fire({
+                icon: 'error',
+                title: 'ไฟล์ขนาดใหญ่เกินไป',
+                text: 'กรุณาอัปโหลดรูปภาพขนาดไม่เกิน 5MB',
+                confirmButtonColor: '#9333ea'
+            });
+            return;
+        }
+
+        try {
+            setIsUploading(true);
+            const formData = new FormData();
+            formData.append('image', file);
+            formData.append('folder', 'dudung/users/avatars');
+
+            const response = await axiosInstance.post('/upload/image', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data'
+                }
+            });
+
+            if (response.data.success) {
+                const imageUrl = response.data.data.url;
+
+                // Update profile with new avatar URL
+                await updateProfile({ avatar: imageUrl });
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'อัปโหลดรูปภาพสำเร็จ',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000
+                });
+            }
+        } catch (error) {
+            console.error('Upload error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'อัปโหลดไม่สำเร็จ',
+                text: error.response?.data?.message || 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ',
+                confirmButtonColor: '#9333ea'
+            });
+        } finally {
+            setIsUploading(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-gray-50 to-purple-50 py-8">
             <div className="max-w-5xl mx-auto px-4">
@@ -84,11 +150,30 @@ export const ProfilePage = () => {
                             {/* Avatar */}
                             <div className="flex flex-col items-center">
                                 <div className="relative">
-                                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg">
-                                        {user?.name?.charAt(0) || 'U'}
+                                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg overflow-hidden">
+                                        {user?.avatar ? (
+                                            <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                            user?.name?.charAt(0) || 'U'
+                                        )}
                                     </div>
-                                    <button className="absolute bottom-0 right-0 w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-white hover:bg-purple-700 transition-colors shadow-md">
-                                        <Camera className="w-4 h-4" />
+                                    <input
+                                        type="file"
+                                        ref={fileInputRef}
+                                        onChange={handleImageChange}
+                                        className="hidden"
+                                        accept="image/*"
+                                    />
+                                    <button
+                                        onClick={handleImageClick}
+                                        disabled={isUploading}
+                                        className="absolute bottom-0 right-0 w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-white hover:bg-purple-700 transition-colors shadow-md disabled:opacity-70"
+                                    >
+                                        {isUploading ? (
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                        ) : (
+                                            <Camera className="w-4 h-4" />
+                                        )}
                                     </button>
                                 </div>
                                 <h2 className="text-lg font-bold text-gray-900 mt-4">{user?.name}</h2>
@@ -108,7 +193,7 @@ export const ProfilePage = () => {
                                         <Wallet className="w-4 h-4" />
                                         <span className="text-sm">เครดิต</span>
                                     </div>
-                                    <span className="text-sm font-bold text-purple-600">{user?.credits || 0} บาท</span>
+                                    <span className="text-sm font-bold text-purple-600">{user?.credits || 0} เครดิต</span>
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2 text-gray-600">
@@ -167,8 +252,8 @@ export const ProfilePage = () => {
                                             onChange={handleChange}
                                             disabled={!isEditing}
                                             className={`w-full pl-10 pr-4 py-2.5 border rounded-lg text-sm ${isEditing
-                                                    ? 'border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'
-                                                    : 'border-gray-200 bg-gray-50 text-gray-600'
+                                                ? 'border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'
+                                                : 'border-gray-200 bg-gray-50 text-gray-600'
                                                 } transition-all outline-none`}
                                             required
                                         />
@@ -189,8 +274,8 @@ export const ProfilePage = () => {
                                             onChange={handleChange}
                                             disabled={!isEditing}
                                             className={`w-full pl-10 pr-4 py-2.5 border rounded-lg text-sm ${isEditing
-                                                    ? 'border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'
-                                                    : 'border-gray-200 bg-gray-50 text-gray-600'
+                                                ? 'border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'
+                                                : 'border-gray-200 bg-gray-50 text-gray-600'
                                                 } transition-all outline-none`}
                                             required
                                         />
@@ -211,8 +296,8 @@ export const ProfilePage = () => {
                                             onChange={handleChange}
                                             disabled={!isEditing}
                                             className={`w-full pl-10 pr-4 py-2.5 border rounded-lg text-sm ${isEditing
-                                                    ? 'border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'
-                                                    : 'border-gray-200 bg-gray-50 text-gray-600'
+                                                ? 'border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200'
+                                                : 'border-gray-200 bg-gray-50 text-gray-600'
                                                 } transition-all outline-none`}
                                             required
                                         />

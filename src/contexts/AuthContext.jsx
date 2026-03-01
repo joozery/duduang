@@ -2,8 +2,21 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext(undefined);
 
-// API Base URL
-const API_URL = 'http://localhost:5001/api';
+// API Base URL - Use same logic as axios.js
+const getApiUrl = () => {
+    if (typeof window !== 'undefined') {
+        const hostname = window.location.hostname;
+        if (hostname.includes('xn--24-3qi3ca8iof.com') || hostname.includes('ดูดวง24.com')) {
+            return 'https://api.xn--24-3qi3ca8iof.com/api';
+        }
+    }
+    if (import.meta.env.VITE_API_URL) {
+        return import.meta.env.VITE_API_URL;
+    }
+    return '/api';
+};
+
+const API_URL = getApiUrl();
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
@@ -36,9 +49,22 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(false);
     }, []);
 
-    const login = async (email, password) => {
+    const login = async (credentials, passwordParam, rememberMeParam) => {
         setIsLoading(true);
         try {
+            // Support both object and separate parameters
+            let email, password, rememberMe;
+            if (typeof credentials === 'object' && credentials !== null) {
+                email = credentials.identifier || credentials.email;
+                password = credentials.password;
+                rememberMe = credentials.rememberMe;
+            } else {
+                // Legacy support - separate parameters
+                email = credentials;
+                password = passwordParam;
+                rememberMe = rememberMeParam;
+            }
+
             const response = await fetch(`${API_URL}/auth/login`, {
                 method: 'POST',
                 headers: {
@@ -103,33 +129,99 @@ export const AuthProvider = ({ children }) => {
     const socialLogin = async (provider) => {
         setIsLoading(true);
         try {
-            // Simulate OAuth flow - implement real OAuth later
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            if (provider === 'line') {
+                // Get LINE authorization URL
+                const urlResponse = await fetch(`${API_URL}/auth/line/url`);
+                const urlData = await urlResponse.json();
 
-            const mockUser = {
-                id: Math.random().toString(36).substr(2, 9),
-                email: `user@${provider}.com`,
-                name: `${provider} User`,
-                avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${provider}`,
-                role: 'user',
-                credits: 50,
-                createdAt: new Date().toISOString(),
-            };
+                if (!urlData.success) {
+                    throw new Error('ไม่สามารถเชื่อมต่อกับ LINE ได้');
+                }
 
-            setUser(mockUser);
-            localStorage.setItem('user', JSON.stringify(mockUser));
+                // Store state for verification
+                if (urlData.state) {
+                    sessionStorage.setItem('line_state', urlData.state);
+                }
+
+                // Redirect to LINE login
+                window.location.href = urlData.authUrl;
+            } else if (provider === 'google') {
+                // TODO: Implement Google OAuth
+                throw new Error('Google login ยังไม่พร้อมใช้งาน');
+            } else {
+                throw new Error('Provider ไม่รองรับ');
+            }
         } catch (error) {
-            throw new Error(`${provider} login failed`);
+            console.error('Social login error:', error);
+            throw error;
         } finally {
             setIsLoading(false);
         }
     };
 
-    const logout = () => {
-        setUser(null);
-        setToken(null);
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
+    // Allow manual login (e.g. from Social Login components that handle API calls themselves)
+    const loginDirectly = (userData, tokenData) => {
+        setUser(userData);
+        setToken(tokenData);
+        localStorage.setItem('user', JSON.stringify(userData));
+        localStorage.setItem('token', tokenData);
+        setIsLoading(false);
+    };
+
+    // Handle LINE callback
+    const handleLineCallback = async (code) => {
+        setIsLoading(true);
+        try {
+            const response = await fetch(`${API_URL}/auth/line/callback`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ code }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'เข้าสู่ระบบด้วย LINE ไม่สำเร็จ');
+            }
+
+            // Store user and token
+            setUser(data.user);
+            setToken(data.token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            localStorage.setItem('token', data.token);
+
+            return data;
+        } catch (error) {
+            console.error('LINE callback error:', error);
+            throw error;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const logout = async () => {
+        try {
+            // Call logout API to update online status
+            const token = localStorage.getItem('token');
+            if (token) {
+                await fetch(`${API_URL}/auth/logout`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+            }
+        } catch (error) {
+            console.error('Logout API error:', error);
+        } finally {
+            setUser(null);
+            setToken(null);
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+        }
     };
 
     const updateProfile = async (data) => {
@@ -165,6 +257,58 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const refreshUser = async () => {
+        if (!token) return;
+
+        try {
+            const response = await fetch(`${API_URL}/auth/me`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.success && result.user) {
+                setUser(result.user);
+                localStorage.setItem('user', JSON.stringify(result.user));
+                return result.user;
+            }
+        } catch (error) {
+            console.error('Refresh user error:', error);
+        }
+    };
+
+    // Listen for credits updates via Socket.io
+    useEffect(() => {
+        if (!user || !token) return;
+
+        // Import socket dynamically to avoid circular dependencies
+        import('../services/socket').then(({ connectSocket }) => {
+            const socket = connectSocket();
+
+            // Register user with socket
+            socket.emit('join-user-room', { userId: user.id || user._id });
+
+            // Listen for credits updates
+            socket.on('credits-updated', async ({ userId, credits }) => {
+                // Only update if it's the current user
+                if (userId === (user.id || user._id)) {
+                    console.log('🔄 Credits updated via socket, refreshing user data...');
+                    await refreshUser();
+                }
+            });
+
+            return () => {
+                socket.off('credits-updated');
+            };
+        }).catch(err => {
+            console.error('Failed to setup socket listener:', err);
+        });
+    }, [user, token]);
+
     const hasRole = (role) => {
         return user?.role === role;
     };
@@ -175,10 +319,13 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!user,
         isLoading,
         login,
+        loginDirectly, // Add this
         register,
         socialLogin,
+        handleLineCallback,
         logout,
         updateProfile,
+        refreshUser,
         hasRole,
     };
 

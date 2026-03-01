@@ -34,7 +34,7 @@ const bookingSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['pending', 'confirmed', 'in-progress', 'completed', 'cancelled'],
+        enum: ['pending', 'confirmed', 'in-progress', 'completed', 'cancelled', 'pending_closure'],
         default: 'pending'
     },
     notes: {
@@ -45,6 +45,14 @@ const bookingSchema = new mongoose.Schema({
     },
     completedAt: {
         type: Date
+    },
+    isAnswered: {
+        type: Boolean,
+        default: false
+    },
+    closureRequestedAt: {
+        type: Date,
+        default: null
     }
 }, {
     timestamps: true

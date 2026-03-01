@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { XCircle, RefreshCw, HelpCircle, Mail } from 'lucide-react';
-import { formatCurrency } from '../utils/helpers';
+import { formatCredits } from '../utils/helpers';
 
 export const PaymentFailedPage = () => {
     const location = useLocation();
@@ -65,7 +65,7 @@ export const PaymentFailedPage = () => {
                             <div className="flex justify-between items-center">
                                 <span className="text-lg font-bold">ยอดที่ต้องชำระ:</span>
                                 <span className="text-2xl font-extrabold text-red-600">
-                                    {formatCurrency(booking.totalPrice)}
+                                    {formatCredits(booking.totalPrice)}
                                 </span>
                             </div>
                         </div>

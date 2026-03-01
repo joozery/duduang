@@ -1,17 +1,29 @@
+
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { CreditCard, Smartphone, Wallet, QrCode, ArrowLeft, Lock, CheckCircle } from 'lucide-react';
-import { formatCurrency } from '../utils/helpers';
+import { formatCredits } from '../utils/helpers';
 
 export const PaymentPage = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const booking = location.state?.booking;
+    const broadcast = location.state?.broadcast;
+    const pkg = location.state?.package;
+    const customAmount = location.state?.amount;
 
-    const [paymentMethod, setPaymentMethod] = useState('credit_card');
+    // Determine payment type
+    let paymentType = location.state?.type;
+    if (!paymentType) {
+        if (booking) paymentType = 'booking';
+        else if (broadcast) paymentType = 'broadcast';
+        else if (pkg || customAmount) paymentType = 'topup';
+    }
+
+    const [paymentMethod, setPaymentMethod] = useState('rabbit_line_pay');
     const [isProcessing, setIsProcessing] = useState(false);
     const [cardNumber, setCardNumber] = useState('');
     const [cardName, setCardName] = useState('');
@@ -20,50 +32,120 @@ export const PaymentPage = () => {
     const [phoneNumber, setPhoneNumber] = useState('');
 
     useEffect(() => {
-        if (!booking) {
+        if (paymentType === 'booking' && !booking) {
             navigate('/my-bookings');
+        } else if (paymentType === 'broadcast' && !broadcast) {
+            navigate('/broadcast');
+        } else if (paymentType === 'topup' && !pkg && !customAmount) {
+            navigate('/credits');
         }
-    }, [booking, navigate]);
+    }, [booking, broadcast, pkg, customAmount, paymentType, navigate]);
 
     const paymentMethods = [
         {
-            id: 'credit_card',
-            name: 'บัตรเครดิต/เดบิต',
-            icon: CreditCard,
-            description: 'Visa, Mastercard, JCB'
-        },
-        {
-            id: 'promptpay',
-            name: 'PromptPay QR',
-            icon: QrCode,
-            description: 'สแกนจ่ายผ่านแอปธนาคาร'
-        },
-        {
-            id: 'truemoney',
-            name: 'TrueMoney Wallet',
+            id: 'rabbit_line_pay',
+            name: 'Rabbit Line Pay',
             icon: Wallet,
-            description: 'จ่ายผ่าน TrueMoney'
-        },
-        {
-            id: 'mobile_banking',
-            name: 'Mobile Banking',
-            icon: Smartphone,
-            description: 'Internet Banking'
+            description: 'ชำระง่าย สะดวก รวดเร็ว (Credit Card, PromptPay, Line Pay)'
         }
     ];
+
+    const calculateTotal = () => {
+        if (paymentType === 'broadcast') {
+            return broadcast.price;
+        } else if (paymentType === 'topup') {
+            // Handle both 'price' (new) and 'amount' (legacy) fields to be safe
+            if (pkg) return pkg.price || pkg.amount;
+            return customAmount;
+        }
+        return booking?.totalPrice || booking?.price || 0; // Handle booking field variations too
+    };
 
     const handlePayment = async (e) => {
         e.preventDefault();
         setIsProcessing(true);
 
-        // Simulate payment processing
+        // Calculate amount
+        const amount = calculateTotal();
+
+        if (paymentType === 'topup') {
+            // For Topup, we initiate Rabbit Payment
+            try {
+                // Determine ID (package ID or 'custom')
+                const packageId = pkg ? pkg.id : 'custom';
+
+                // Call backend to create payment
+                const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://api.xn--24-3qi3ca8iof.com/api'}/payments/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        amount: amount,
+                        credits: pkg ? (pkg.credits + (pkg.bonus || 0)) : amount,
+                        packageId: packageId,
+                        paymentMethod: 'rabbit_line_pay'
+                    })
+                });
+
+                const responseData = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(responseData.message || 'Payment creation failed');
+                }
+
+                // Handle response structure (some backends wrap in 'data', some don't)
+                const paymentUrl = responseData.paymentUrl || (responseData.data && responseData.data.paymentUrl);
+
+                if (paymentUrl) {
+                    // Redirect to Rabbit Payment Page
+                    window.location.href = paymentUrl;
+                    return; // Stop here, browser will redirect
+                } else {
+                    console.error('API Response:', responseData);
+                    throw new Error('No payment URL returned from API');
+                }
+
+            } catch (error) {
+                console.error('Payment Error:', error);
+                alert(`Payment Error: \n${error.message}`); // Show detailed error
+                setIsProcessing(false);
+                return;
+            }
+        }
+
+        // Mock success for other types (booking/broadcast) - IF implemented later
+        // For now, we only focus on Topup as requested.
+        // ... (Keep existing logic for booking/broadcast simulated payment if needed, or remove if Rabbit should handle all)
+
+        // Simulating successful payment for Booking/Broadcast (Legacy code kept for safety, but UI hides other methods)
         await new Promise(resolve => setTimeout(resolve, 2000));
 
-        // Mock: 90% success rate
-        const isSuccess = Math.random() > 0.1;
+        if (paymentType === 'broadcast') {
+            // ... legacy logic
+            const paymentData = {
+                broadcastId: `broadcast_${Date.now()}`,
+                amount: broadcast.price,
+                method: paymentMethod,
+                timestamp: new Date().toISOString(),
+                status: 'success',
+                broadcast: broadcast
+            };
+            localStorage.setItem(`payment_broadcast_${paymentData.broadcastId}`, JSON.stringify(paymentData));
 
-        if (isSuccess) {
-            // Store payment success in localStorage for demo
+            const existingBroadcasts = JSON.parse(localStorage.getItem('broadcasts') || '[]');
+            existingBroadcasts.push({
+                id: paymentData.broadcastId,
+                ...broadcast,
+                createdAt: new Date().toISOString(),
+                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                responseCount: 0,
+                isActive: true,
+            });
+            localStorage.setItem('broadcasts', JSON.stringify(existingBroadcasts));
+            navigate('/payment-success', { state: { broadcast, type: 'broadcast', payment: { transactionId: 'TXN-' + Date.now(), method: 'Rabbit Line Pay' } } });
+        } else if (paymentType === 'booking') {
             const paymentData = {
                 bookingId: booking.id,
                 amount: booking.totalPrice,
@@ -72,16 +154,18 @@ export const PaymentPage = () => {
                 status: 'success'
             };
             localStorage.setItem(`payment_${booking.id}`, JSON.stringify(paymentData));
-
-            navigate('/payment-success', { state: { booking, payment: paymentData } });
-        } else {
-            navigate('/payment-failed', { state: { booking } });
+            navigate('/payment-success', { state: { booking, type: 'booking', payment: { transactionId: 'TXN-' + Date.now(), method: 'Rabbit Line Pay' } } });
         }
+
+        setIsProcessing(false);
     };
 
-    if (!booking) {
-        return null;
-    }
+    if (paymentType === 'booking' && !booking) return null;
+    if (paymentType === 'broadcast' && !broadcast) return null;
+    if (paymentType === 'topup' && !pkg && !customAmount) return null;
+
+    // Calculate total price for display
+    const totalPrice = calculateTotal();
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-white to-purple-50">
@@ -92,8 +176,12 @@ export const PaymentPage = () => {
                         <ArrowLeft className="w-5 h-5" />
                         กลับ
                     </Button>
-                    <h1 className="text-3xl font-extrabold mt-4">ชำระเงิน</h1>
-                    <p className="text-gray-600">เลือกช่องทางการชำระเงินที่สะดวกสำหรับคุณ</p>
+                    <h1 className="text-3xl font-extrabold mt-4">
+                        {paymentType === 'broadcast' ? 'ชำระเงินเพื่อโพสต์บรอดแคสต์'
+                            : paymentType === 'topup' ? 'ชำระเงินเพื่อเติมเครดิต'
+                                : 'ชำระเงิน'}
+                    </h1>
+                    <p className="text-gray-600">ชำระเงินผ่าน Rabbit Line Pay (รองรับ PromptPay, Credit Card, Line Pay)</p>
                 </div>
             </div>
 
@@ -104,180 +192,98 @@ export const PaymentPage = () => {
                         <form onSubmit={handlePayment} className="space-y-6">
                             {/* Payment Methods */}
                             <Card variant="elevated" padding="lg">
-                                <h3 className="text-xl font-bold mb-4">เลือกช่องทางชำระเงิน</h3>
-                                <div className="grid md:grid-cols-2 gap-4">
+                                <h3 className="text-xl font-bold mb-4">ช่องทางชำระเงิน</h3>
+                                <div className="grid md:grid-cols-1 gap-4">
                                     {paymentMethods.map(method => {
                                         const Icon = method.icon;
                                         return (
                                             <button
                                                 key={method.id}
                                                 type="button"
-                                                onClick={() => setPaymentMethod(method.id)}
-                                                className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left ${paymentMethod === method.id
-                                                        ? 'border-primary-500 bg-primary-50'
-                                                        : 'border-gray-200 hover:border-gray-300'
-                                                    }`}
+                                                className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left border-primary-500 bg-primary-50`}
                                             >
-                                                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${paymentMethod === method.id
-                                                        ? 'bg-primary-500 text-white'
-                                                        : 'bg-gray-100 text-gray-600'
-                                                    }`}>
+                                                <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-primary-500 text-white">
                                                     <Icon className="w-6 h-6" />
                                                 </div>
                                                 <div className="flex-1">
                                                     <p className="font-semibold">{method.name}</p>
                                                     <p className="text-sm text-gray-600">{method.description}</p>
                                                 </div>
-                                                {paymentMethod === method.id && (
-                                                    <CheckCircle className="w-5 h-5 text-primary-500" />
-                                                )}
+                                                <CheckCircle className="w-5 h-5 text-primary-500" />
                                             </button>
                                         );
                                     })}
                                 </div>
                             </Card>
 
-                            {/* Payment Details - Credit Card */}
-                            {paymentMethod === 'credit_card' && (
-                                <Card variant="elevated" padding="lg">
-                                    <h3 className="text-xl font-bold mb-4">ข้อมูลบัตร</h3>
-                                    <div className="space-y-4">
-                                        <Input
-                                            label="หมายเลขบัตร"
-                                            placeholder="1234 5678 9012 3456"
-                                            value={cardNumber}
-                                            onChange={(e) => setCardNumber(e.target.value)}
-                                            required
-                                            maxLength={19}
-                                        />
-                                        <Input
-                                            label="ชื่อบนบัตร"
-                                            placeholder="JOHN DOE"
-                                            value={cardName}
-                                            onChange={(e) => setCardName(e.target.value)}
-                                            required
-                                        />
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <Input
-                                                label="วันหมดอายุ"
-                                                placeholder="MM/YY"
-                                                value={expiryDate}
-                                                onChange={(e) => setExpiryDate(e.target.value)}
-                                                required
-                                                maxLength={5}
-                                            />
-                                            <Input
-                                                label="CVV"
-                                                placeholder="123"
-                                                value={cvv}
-                                                onChange={(e) => setCvv(e.target.value)}
-                                                required
-                                                maxLength={3}
-                                                type="password"
-                                            />
-                                        </div>
-                                    </div>
-                                </Card>
-                            )}
-
-                            {/* Payment Details - PromptPay */}
-                            {paymentMethod === 'promptpay' && (
-                                <Card variant="elevated" padding="lg">
-                                    <h3 className="text-xl font-bold mb-4">สแกน QR Code</h3>
-                                    <div className="flex flex-col items-center">
-                                        <div className="w-64 h-64 bg-gray-100 rounded-xl flex items-center justify-center mb-4">
-                                            <QrCode className="w-48 h-48 text-gray-400" />
-                                        </div>
-                                        <p className="text-center text-gray-600">
-                                            สแกน QR Code นี้ผ่านแอปธนาคารของคุณเพื่อชำระเงิน
-                                        </p>
-                                        <p className="text-sm text-gray-500 mt-2">
-                                            จำนวนเงิน: {formatCurrency(booking.totalPrice)}
-                                        </p>
-                                    </div>
-                                </Card>
-                            )}
-
-                            {/* Payment Details - TrueMoney */}
-                            {paymentMethod === 'truemoney' && (
-                                <Card variant="elevated" padding="lg">
-                                    <h3 className="text-xl font-bold mb-4">เบอร์โทรศัพท์</h3>
-                                    <Input
-                                        label="หมายเลขโทรศัพท์ที่ผูกกับ TrueMoney"
-                                        placeholder="0812345678"
-                                        value={phoneNumber}
-                                        onChange={(e) => setPhoneNumber(e.target.value)}
-                                        required
-                                        maxLength={10}
-                                    />
-                                </Card>
-                            )}
-
-                            {/* Payment Details - Mobile Banking */}
-                            {paymentMethod === 'mobile_banking' && (
-                                <Card variant="elevated" padding="lg">
-                                    <h3 className="text-xl font-bold mb-4">เลือกธนาคาร</h3>
-                                    <div className="grid grid-cols-3 gap-4">
-                                        {['SCB', 'KBANK', 'BBL', 'KTB', 'BAY', 'TMB'].map(bank => (
-                                            <button
-                                                key={bank}
-                                                type="button"
-                                                className="p-4 border-2 border-gray-200 rounded-xl hover:border-primary-500 transition font-semibold"
-                                            >
-                                                {bank}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </Card>
-                            )}
-
-                            {/* Security Notice */}
-                            <div className="flex items-center gap-2 text-sm text-gray-600 p-4 bg-green-50 rounded-xl border border-green-200">
-                                <Lock className="w-5 h-5 text-green-600" />
-                                <span>การชำระเงินของคุณได้รับการปกป้องด้วยระบบความปลอดภัยระดับสูง</span>
-                            </div>
-
-                            {/* Submit Button */}
                             <Button
                                 type="submit"
-                                size="lg"
-                                fullWidth
-                                isLoading={isProcessing}
+                                variant="primary"
+                                className="w-full py-4 text-lg font-bold shadow-xl shadow-primary-500/20"
+                                disabled={isProcessing}
                             >
-                                {isProcessing ? 'กำลังดำเนินการ...' : `ชำระเงิน ${formatCurrency(booking.totalPrice)}`}
+                                {isProcessing ? (
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        กำลังดำเนินการ...
+                                    </div>
+                                ) : (
+                                    <>
+                                        <Lock className="w-5 h-5 mr-2" />
+                                        ชำระเงิน {formatCredits(totalPrice)} บาท
+                                    </>
+                                )}
                             </Button>
                         </form>
                     </div>
 
                     {/* Order Summary */}
-                    <div>
+                    <div className="lg:col-span-1">
                         <Card variant="elevated" padding="lg" className="sticky top-8">
-                            <h3 className="text-xl font-bold mb-6">สรุปการชำระเงิน</h3>
+                            <h3 className="text-xl font-bold mb-6">สรุปรายการ</h3>
+
                             <div className="space-y-4 mb-6">
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">หมอดู:</span>
-                                    <span className="font-semibold">{booking.advisorName}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">วันที่:</span>
-                                    <span className="font-semibold">{booking.date}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">เวลา:</span>
-                                    <span className="font-semibold">{booking.time}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">ระยะเวลา:</span>
-                                    <span className="font-semibold">{booking.duration} นาที</span>
-                                </div>
-                                <div className="border-t-2 border-gray-200 pt-4">
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-lg font-bold">ยอดรวม:</span>
-                                        <span className="text-2xl font-extrabold text-primary-600">
-                                            {formatCurrency(booking.totalPrice)}
-                                        </span>
+                                {paymentType === 'topup' && (
+                                    <>
+                                        <div className="flex justify-between items-start">
+                                            <div className="text-gray-600">รายการ</div>
+                                            <div className="font-medium text-right">
+                                                {pkg ? pkg.name : 'เติมเครดิต (ระบุเอง)'}
+                                            </div>
+                                        </div>
+                                        {pkg && pkg.bonus > 0 && (
+                                            <div className="flex justify-between text-green-600">
+                                                <div>โบนัสเครดิต</div>
+                                                <div>+{formatCredits(pkg.bonus)}</div>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
+                                {paymentType === 'booking' && booking && (
+                                    <div className="flex justify-between items-start">
+                                        <div className="text-gray-600">บริการดูดวง</div>
+                                        <div className="font-medium text-right">
+                                            {booking.serviceName || 'บริการดูดวง'}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="border-t border-gray-200 my-4" />
+
+                                <div className="flex justify-between items-end">
+                                    <div className="text-gray-600 font-medium">ยอดชำระรวม</div>
+                                    <div className="text-3xl font-extrabold text-primary-600">
+                                        ฿{formatCredits(totalPrice)}
                                     </div>
                                 </div>
+                            </div>
+
+                            <div className="bg-gray-50 p-4 rounded-lg text-sm text-gray-500 flex gap-3">
+                                <Lock className="w-5 h-5 flex-shrink-0" />
+                                <p>
+                                    การชำระเงินของคุณได้รับการปกป้องด้วยมาตรฐานความปลอดภัยระดับสากล ผ่าน Rabbit Line Pay
+                                </p>
                             </div>
                         </Card>
                     </div>

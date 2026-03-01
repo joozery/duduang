@@ -82,4 +82,53 @@
     .animate-slide-up {
         animation: slide-up 0.3s ease-out;
     }
+
+    /* Hide scrollbar */
+    .hide-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Article content mobile fix - prevent horizontal overflow */
+    .prose * {
+        max-width: 100%;
+        word-break: break-word;
+        overflow-wrap: break-word;
+    }
+
+    .prose img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    .prose table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+        max-width: 100%;
+    }
+
+    .prose pre {
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .prose p,
+    .prose li,
+    .prose h1,
+    .prose h2,
+    .prose h3,
+    .prose h4 {
+        word-break: break-word;
+        overflow-wrap: break-word;
+    }
+
+    .prose iframe {
+        max-width: 100%;
+    }
 }

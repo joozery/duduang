@@ -25,8 +25,6 @@ a:hover {
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
 }
@@ -109,4 +107,14 @@ button:focus-visible {
 
 .delay-300 {
   animation-delay: 0.3s;
+}
+
+/* Prevent zoom on mobile inputs */
+@media screen and (max-width: 768px) {
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

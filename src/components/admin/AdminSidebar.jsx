@@ -12,7 +12,15 @@ import {
     Shield,
     ChevronRight,
     Sparkles,
-    TrendingUp
+    TrendingUp,
+    Wallet,
+    FileText,
+    Scroll,
+    History,
+    RefreshCcw,
+    Image as ImageIcon,
+    Banknote,
+    Crown
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -24,13 +32,22 @@ export const AdminSidebar = ({ sidebarOpen, setSidebarOpen }) => {
 
     const menuItems = [
         { icon: LayoutDashboard, label: 'Dashboard', path: '/admin/dashboard', badge: null, color: 'from-blue-500 to-cyan-500' },
-        { icon: Users, label: 'ผู้ใช้', path: '/admin/users', badge: '1.2K', color: 'from-purple-500 to-pink-500' },
-        { icon: UserCog, label: 'หมอดู', path: '/admin/advisors', badge: '56', color: 'from-orange-500 to-red-500' },
+        { icon: ImageIcon, label: 'จัดการแบนเนอร์', path: '/admin/banners', badge: null, color: 'from-pink-500 to-rose-500' },
+        { icon: History, label: 'ประวัติคำสั่งซื้อ', path: '/admin/transactions', badge: null, color: 'from-amber-500 to-yellow-500' },
+        { icon: Users, label: 'ผู้ใช้', path: '/admin/users', badge: null, color: 'from-purple-500 to-pink-500' },
+        { icon: Wallet, label: 'เติมเครดิต', path: '/admin/credits', badge: null, color: 'from-green-500 to-emerald-500' },
+        { icon: Banknote, label: 'รายการถอนเงิน', path: '/admin/withdrawals', badge: null, color: 'from-emerald-500 to-teal-500' },
+        { icon: Settings, label: 'ตั้งค่าเครดิต', path: '/admin/credit-settings', badge: null, color: 'from-blue-500 to-indigo-500' },
+        { icon: FileText, label: 'จัดการเนื้อหา', path: '/admin/site-settings', badge: null, color: 'from-violet-500 to-purple-500' },
+        { icon: FileText, label: 'นโยบายหมอดู', path: '/admin/advisor-policy', badge: null, color: 'from-fuchsia-500 to-pink-500' },
+        { icon: Scroll, label: 'ความเชี่ยวชาญ', path: '/admin/specialties', badge: null, color: 'from-indigo-500 to-blue-500' },
+        { icon: UserCog, label: 'หมอดู', path: '/admin/advisors', badge: null, color: 'from-orange-500 to-red-500' },
         { icon: BookOpen, label: 'บทความ', path: '/admin/articles', badge: null, color: 'from-indigo-500 to-purple-500' },
         { icon: Star, label: 'รีวิว', path: '/admin/reviews', badge: null, color: 'from-yellow-500 to-orange-500' },
+        { icon: Crown, label: 'ตั้งค่าระดับ', path: '/admin/rank-settings', badge: null, color: 'from-amber-500 to-yellow-500' },
         { icon: BarChart3, label: 'รายงาน', path: '/admin/reports', badge: null, color: 'from-teal-500 to-cyan-500' },
         { icon: Shield, label: 'จัดการ Admin', path: '/admin/admins', badge: null, color: 'from-rose-500 to-pink-500' },
-        { icon: Settings, label: 'ตั้งค่า', path: '/admin/settings', badge: null, color: 'from-gray-500 to-slate-500' }
+        // { icon: Settings, label: 'ตั้งค่า', path: '/admin/settings', badge: null, color: 'from-gray-500 to-slate-500' }
     ];
 
     const handleLogout = () => {

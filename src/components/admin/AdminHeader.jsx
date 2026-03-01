@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 import {
     Menu,
     Bell,
@@ -9,20 +10,28 @@ import {
     ChevronDown,
     User,
     Settings,
-    LogOut
+    LogOut,
+    MessageSquare,
+    Calendar
 } from 'lucide-react';
 
 export const AdminHeader = ({ setSidebarOpen }) => {
     const { user, logout } = useAuth();
+    const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
     const navigate = useNavigate();
     const [showDropdown, setShowDropdown] = useState(false);
+    const [showNotifications, setShowNotifications] = useState(false);
     const dropdownRef = useRef(null);
+    const notificationRef = useRef(null);
 
     // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
                 setShowDropdown(false);
+            }
+            if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+                setShowNotifications(false);
             }
         };
 
@@ -45,31 +54,85 @@ export const AdminHeader = ({ setSidebarOpen }) => {
                     >
                         <Menu className="w-5 h-5" />
                     </button>
-
-                    {/* Search Bar */}
-                    <div className="hidden md:flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 focus-within:border-purple-500 focus-within:bg-white transition-all w-80">
-                        <Search className="w-4 h-4 text-gray-400" />
-                        <input
-                            type="text"
-                            placeholder="ค้นหาผู้ใช้, หมอดู, การจอง..."
-                            className="bg-transparent border-none outline-none text-sm flex-1 text-gray-700 placeholder-gray-400"
-                        />
-                        <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-xs font-semibold text-gray-500 bg-gray-200 rounded">⌘K</kbd>
-                    </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                    {/* Quick Add Button */}
-                    <button className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:shadow-lg hover:shadow-purple-500/30 transition-all text-sm font-medium">
-                        <Plus className="w-4 h-4" />
-                        <span>เพิ่มใหม่</span>
-                    </button>
 
                     {/* Notifications */}
-                    <button className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-                        <Bell className="w-5 h-5" />
-                        <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-                    </button>
+                    <div className="relative" ref={notificationRef}>
+                        <button
+                            onClick={() => setShowNotifications(!showNotifications)}
+                            className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                            <Bell className="w-5 h-5" />
+                            {unreadCount > 0 && (
+                                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                            )}
+                        </button>
+
+                        {/* Notification Dropdown */}
+                        {showNotifications && (
+                            <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden z-50">
+                                <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                                    <h3 className="font-semibold text-gray-900">การแจ้งเตือน</h3>
+                                    {unreadCount > 0 && (
+                                        <button
+                                            onClick={markAllAsRead}
+                                            className="text-xs text-purple-600 hover:text-purple-700 font-medium"
+                                        >
+                                            อ่านทั้งหมด
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="max-h-96 overflow-y-auto">
+                                    {notifications.length === 0 ? (
+                                        <div className="p-8 text-center text-gray-500">
+                                            <Bell className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+                                            <p className="text-sm">ยังไม่มีการแจ้งเตือน</p>
+                                        </div>
+                                    ) : (
+                                        <div className="divide-y divide-gray-100">
+                                            {notifications.map((notification) => (
+                                                <div
+                                                    key={notification.id}
+                                                    className={`p-4 hover:bg-gray-50 transition-colors cursor-pointer ${!notification.isRead ? 'bg-purple-50' : ''}`}
+                                                    onClick={() => {
+                                                        if (!notification.isRead) markAsRead(notification.id);
+                                                        if (notification.link) {
+                                                            navigate(notification.link);
+                                                            setShowNotifications(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <div className="flex items-start gap-3">
+                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${notification.type === 'message' ? 'bg-blue-100 text-blue-600' :
+                                                            notification.type === 'booking' ? 'bg-green-100 text-green-600' :
+                                                                'bg-purple-100 text-purple-600'
+                                                            }`}>
+                                                            {notification.type === 'message' ? <MessageSquare className="w-4 h-4" /> :
+                                                                notification.type === 'booking' ? <Calendar className="w-4 h-4" /> :
+                                                                    <Bell className="w-4 h-4" />}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className={`text-sm font-medium ${!notification.isRead ? 'text-gray-900' : 'text-gray-700'}`}>
+                                                                {notification.title}
+                                                            </p>
+                                                            <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+                                                                {notification.message}
+                                                            </p>
+                                                            <p className="text-[10px] text-gray-400 mt-1">
+                                                                {new Date(notification.createdAt).toLocaleString('th-TH')}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
                     {/* User Profile Dropdown */}
                     <div className="relative" ref={dropdownRef}>
@@ -108,7 +171,7 @@ export const AdminHeader = ({ setSidebarOpen }) => {
                                         <User className="w-4 h-4" />
                                         <span>โปรไฟล์</span>
                                     </button>
-                                    <button
+                                    {/* <button
                                         onClick={() => {
                                             setShowDropdown(false);
                                             navigate('/admin/settings');
@@ -117,7 +180,7 @@ export const AdminHeader = ({ setSidebarOpen }) => {
                                     >
                                         <Settings className="w-4 h-4" />
                                         <span>ตั้งค่า</span>
-                                    </button>
+                                    </button> */}
                                 </div>
 
                                 {/* Logout */}

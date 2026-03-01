@@ -13,7 +13,7 @@ const advisorSchema = new mongoose.Schema({
     },
     specialties: [{
         type: String,
-        enum: ['โหราศาสตร์', 'ไพ่ยิปซี', 'เลขศาสตร์', 'ดูดวงความรัก', 'ฮวงจุ้ย', 'ดูลายมือ']
+        trim: true
     }],
     description: {
         type: String,
@@ -74,10 +74,100 @@ const advisorSchema = new mongoose.Schema({
     earnings: {
         type: Number,
         default: 0
-    }
-}, {
-    timestamps: true
-});
+    },
+    rank: {
+        type: String,
+        default: 'หมอใหม่ไฟแรง'
+    },
+    revenueShare: {
+        type: Number,
+        default: 60
+    },
+    totalUniqueClients: {
+        type: Number,
+        default: 0
+    },
+    views: {
+        type: Number,
+        default: 0
+    },
+    // Documents for verification
+    coverImageUrl: {
+        type: String
+    },
+    idCardUrl: {
+        type: String
+    },
+    selfieWithIdCardUrl: {
+        type: String
+    },
+    certificateUrl: {
+        type: String
+    },
+    // Quick question service
+    quickQuestion: {
+        type: String
+    },
+    quickQuestionPrice: {
+        type: Number,
+        default: 0
+    },
+    // Trial session
+    trialSession: {
+        type: Boolean,
+        default: false
+    },
+    trialSessionPrice: {
+        type: Number,
+        default: 0
+    },
+    // Fortune telling rules
+    fortuneTellingRules: {
+        type: String,
+        default: ''
+    },
+    // Wallet
+    credits: {
+        type: Number,
+        default: 0
+    },
+    currentBalance: {
+        type: Number,
+        default: 0
+    },
+    bankDetails: {
+        bankName: String,
+        accountNumber: String,
+        accountName: String
+    },
+    googleMapLink: {
+        type: String,
+        default: ''
+    },
+    lineId: {
+        type: String,
+        default: ''
+    },
+    sessionDuration: { type: Number, default: 30 },
+    videoPrice: { type: Number, default: 0 },
+    phonePrice: { type: Number, default: 0 },
+    // Category 2: Trial Live/Voice (10 mins)
+    enableTrial: { type: Boolean, default: false },
+    trialPrice: { type: Number, default: 0 },
+    // Category 3: Quick Questions
+    quickQuestionPrice: { type: Number, default: 0 },
+    // Category 4: Other Specialized Services
+    enableOtherService: { type: Boolean, default: false },
+    otherServicePrice: { type: Number, default: 0 },
+    // Category 4: Other Specialized Services - Per-specialty pricing
+    otherServicePrices: [{
+        specialty: String, // Specialty name or ID
+        price: Number
+    }],
+    // Backward compatibility
+    trialSession: { type: Boolean, default: false },
+    trialSessionPrice: { type: Number, default: 0 }
+}, { timestamps: true });
 
 const Advisor = mongoose.model('Advisor', advisorSchema);
 

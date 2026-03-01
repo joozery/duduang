@@ -239,11 +239,11 @@ export const AdminArticlesPage = () => {
                             onChange={(e) => setFilterCategory(e.target.value)}
                         >
                             <option value="all">ทุกหมวดหมู่</option>
-                            <option value="astrology">โหราศาสตร์</option>
-                            <option value="tarot">ไพ่ยิปซี</option>
-                            <option value="palmistry">ลายมือ</option>
-                            <option value="fengshui">ฮวงจุ้ย</option>
-                            <option value="numerology">เลขศาสตร์</option>
+                            <option value="โหราศาสตร์">โหราศาสตร์</option>
+                            <option value="ไพ่ทาโรต์">ไพ่ยิปซี</option>
+                            <option value="ดูลายมือ">ลายมือ</option>
+                            <option value="ฮวงจุ้ย">ฮวงจุ้ย</option>
+                            <option value="เลขศาสตร์">เลขศาสตร์</option>
                         </select>
                     </div>
                 </div>
@@ -298,8 +298,8 @@ export const AdminArticlesPage = () => {
                                             </td>
                                             <td className="p-4 text-center">
                                                 <span className={`px-2 py-1 rounded text-xs font-medium ${article.isPublished
-                                                        ? 'bg-green-50 text-green-700'
-                                                        : 'bg-yellow-50 text-yellow-700'
+                                                    ? 'bg-green-50 text-green-700'
+                                                    : 'bg-yellow-50 text-yellow-700'
                                                     }`}>
                                                     {article.isPublished ? 'เผยแพร่แล้ว' : 'ร่าง'}
                                                 </span>
@@ -428,11 +428,11 @@ export const AdminArticlesPage = () => {
                                                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                                 >
                                                     <option value="">เลือกหมวดหมู่</option>
-                                                    <option value="astrology">โหราศาสตร์</option>
-                                                    <option value="tarot">ไพ่ยิปซี</option>
-                                                    <option value="palmistry">ลายมือ</option>
-                                                    <option value="fengshui">ฮวงจุ้ย</option>
-                                                    <option value="numerology">เลขศาสตร์</option>
+                                                    <option value="โหราศาสตร์">โหราศาสตร์</option>
+                                                    <option value="ไพ่ทาโรต์">ไพ่ยิปซี</option>
+                                                    <option value="ดูลายมือ">ลายมือ</option>
+                                                    <option value="ฮวงจุ้ย">ฮวงจุ้ย</option>
+                                                    <option value="เลขศาสตร์">เลขศาสตร์</option>
                                                 </select>
                                             </div>
 

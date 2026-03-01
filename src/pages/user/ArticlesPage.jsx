@@ -11,6 +11,12 @@ import {
     ChevronRight
 } from 'lucide-react';
 import api from '../../services/axios';
+import article1 from '../../assets/article1.png';
+import article2 from '../../assets/article2.png';
+import article3 from '../../assets/article3.png';
+import article4 from '../../assets/article4.png';
+import article5 from '../../assets/article5.png';
+import article6 from '../../assets/article6.png';
 
 export const ArticlesPage = () => {
     const navigate = useNavigate();
@@ -35,29 +41,43 @@ export const ArticlesPage = () => {
                 setIsLoading(true);
                 const response = await api.get('/articles', {
                     params: {
-                        published: true
+                        published: true,
+                        limit: 100
                     }
                 });
 
-                // Transform data for display
-                const transformedArticles = response.data.data.map(article => ({
-                    id: article._id,
-                    title: article.title,
-                    excerpt: article.excerpt,
-                    coverImage: article.coverImage?.url || 'https://via.placeholder.com/800x400',
-                    category: article.category,
-                    categoryId: categories.find(c => c.name === article.category)?.id || 'other',
-                    author: article.author?.name || 'Admin',
-                    publishedAt: article.publishedAt,
-                    readTime: article.readTime || 5,
-                    views: article.views || 0,
-                    isFeatured: article.isFeatured
-                }));
-
-                setArticles(transformedArticles);
+                if (response.data.data && response.data.data.length > 0) {
+                    // Transform data for display
+                    const transformedArticles = response.data.data.map(article => ({
+                        id: article._id,
+                        title: article.title,
+                        excerpt: article.excerpt,
+                        coverImage: article.coverImage?.url || null,
+                        category: article.category,
+                        categoryId: categories.find(c => c.name === article.category)?.id || 'other',
+                        author: article.author?.name || 'Admin',
+                        publishedAt: article.publishedAt,
+                        readTime: article.readTime || 5,
+                        views: article.views || 0,
+                        isFeatured: article.isFeatured
+                    }));
+                    setArticles(transformedArticles);
+                } else {
+                    throw new Error('No data');
+                }
             } catch (error) {
-                console.error('Error fetching articles:', error);
-                setArticles([]); // Set empty array on error
+                console.error('Error fetching articles or no data:', error);
+
+                // Fallback static data
+                const defaultArticles = [
+                    { id: 'static_1', title: 'ดวงดาวกับชีวิต: เข้าใจโหราศาสตร์ไทย', excerpt: 'เรียนรู้พื้นฐานของโหราศาสตร์ไทยและอิทธิพลของดวงดาวที่มีต่อชะตาชีวิตของคุณ...', coverImage: article1, category: 'โหราศาสตร์', categoryId: 'astrology', publishedAt: new Date().toISOString(), readTime: 5, views: 1250, isFeatured: true },
+                    { id: 'static_2', title: 'ไพ่ยิปซี: ศาสตร์แห่งการทำนาย', excerpt: 'เปิดประตูสู่โลกแห่งไพ่ยิปซี เรียนรู้ความหมายของไพ่แต่ละใบและวิธีการทำนายเบื้องต้น', coverImage: article2, category: 'ไพ่ทาโรต์', categoryId: 'tarot', publishedAt: new Date().toISOString(), readTime: 7, views: 980, isFeatured: true },
+                    { id: 'static_3', title: 'เลขศาสตร์: ความลับของตัวเลข', excerpt: 'ตัวเลขรอบตัวเรามีความหมายมากกว่าที่คิด ค้นพบความลับและพลังของตัวเลขที่มีผลต่อชีวิต', coverImage: article3, category: 'เลขศาสตร์', categoryId: 'numerology', publishedAt: new Date().toISOString(), readTime: 4, views: 850, isFeatured: false },
+                    { id: 'static_4', title: 'ดูดวงความรัก: เส้นทางสู่ความสุข', excerpt: 'เคล็ดลับการเสริมดวงความรัก และวิธีดูดวงเนื้อคู่ด้วยตัวเองแบบง่ายๆ', coverImage: article4, category: 'ความรัก', categoryId: 'love', publishedAt: new Date().toISOString(), readTime: 6, views: 2100, isFeatured: false },
+                    { id: 'static_5', title: 'ฮวงจุ้ย: จัดบ้านเสริมดวง', excerpt: 'เทคนิคการจัดบ้านตามหลักฮวงจุ้ยเพื่อเรียกทรัพย์และเสริมสิริมงคลให้กับสมาชิกในบ้าน', coverImage: article5, category: 'ฮวงจุ้ย', categoryId: 'feng-shui', publishedAt: new Date().toISOString(), readTime: 8, views: 1560, isFeatured: false },
+                    { id: 'static_6', title: 'ดูลายมือ: อ่านชะตาชีวิต', excerpt: 'เรียนรู้วิธีการดูเส้นลายมือหลักๆ ทั้ง 4 เส้น และความหมายที่ซ่อนอยู่บนฝ่ามือของคุณ', coverImage: article6, category: 'ดูลายมือ', categoryId: 'palmistry', publishedAt: new Date().toISOString(), readTime: 5, views: 1120, isFeatured: false },
+                ];
+                setArticles(defaultArticles);
             } finally {
                 setIsLoading(false);
             }

@@ -11,7 +11,7 @@ import { DayPicker } from 'react-day-picker';
 import { format, addDays, setHours, setMinutes } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { ArrowLeft, Calendar, Clock, CreditCard } from 'lucide-react';
-import { formatCurrency } from '../../utils/helpers';
+import { formatCredits } from '../../utils/helpers';
 import 'react-day-picker/dist/style.css';
 
 export const BookingPage = () => {
@@ -47,7 +47,9 @@ export const BookingPage = () => {
 
     const calculateTotal = () => {
         if (!advisor) return 0;
-        return (duration / 60) * advisor.pricePerHour;
+        // Calculate credits based on duration (pricePerSession is in credits)
+        const creditsPerMinute = (advisor.pricePerSession || 0) / 30; // Assuming 30 min base session
+        return Math.ceil(duration * creditsPerMinute);
     };
 
     const handleSubmit = async (e) => {
@@ -115,7 +117,7 @@ export const BookingPage = () => {
                                     <Avatar src={advisor.avatar} alt={advisor.name} size="lg" />
                                     <div>
                                         <h3 className="text-xl font-bold">{advisor.name}</h3>
-                                        <p className="text-gray-600">{formatCurrency(advisor.pricePerHour)}/ชม.</p>
+                                        <p className="text-gray-600">{formatCredits(advisor.pricePerSession || 0)}/ครั้ง</p>
                                     </div>
                                 </div>
                             </Card>
@@ -224,7 +226,7 @@ export const BookingPage = () => {
                                     <div className="flex justify-between items-center">
                                         <span className="text-lg font-bold">ยอดรวม:</span>
                                         <span className="text-2xl font-extrabold text-primary-600">
-                                            {formatCurrency(calculateTotal())}
+                                            {formatCredits(calculateTotal())}
                                         </span>
                                     </div>
                                 </div>

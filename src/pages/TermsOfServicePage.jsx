@@ -1,13 +1,43 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, ArrowLeft } from 'lucide-react';
+import { FileText, ArrowLeft, Calendar } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 
 export const TermsOfServicePage = () => {
+    const [content, setContent] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchTermsOfService();
+    }, []);
+
+    const fetchTermsOfService = async () => {
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://api.xn--24-3qi3ca8iof.com/api'}/site-settings/terms_of_service`);
+            const data = await response.json();
+
+            if (data.success) {
+                setContent(data.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch terms of service:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full"></div>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
-            <div className="bg-gradient-to-br from-primary-600 to-primary-500 text-white py-12">
+            <div className="bg-gradient-to-br from-indigo-600 to-purple-600 text-white py-12">
                 <div className="container mx-auto px-4">
                     <Link to="/" className="inline-flex items-center gap-2 text-white/90 hover:text-white mb-6 transition">
                         <ArrowLeft className="w-5 h-5" />
@@ -18,8 +48,19 @@ export const TermsOfServicePage = () => {
                             <FileText className="w-8 h-8" />
                         </div>
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-bold mb-2">ข้อกำหนดการใช้งาน</h1>
-                            <p className="text-white/90">อัปเดตล่าสุด: 10 ธันวาคม 2567</p>
+                            <h1 className="text-3xl md:text-4xl font-bold mb-2">
+                                {content?.title || 'ข้อกำหนดการใช้งาน'}
+                            </h1>
+                            {content?.updatedAt && (
+                                <div className="flex items-center gap-2 text-white/90">
+                                    <Calendar className="w-4 h-4" />
+                                    <span>อัปเดตล่าสุด: {new Date(content.updatedAt).toLocaleDateString('th-TH', {
+                                        year: 'numeric',
+                                        month: 'long',
+                                        day: 'numeric'
+                                    })}</span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -28,118 +69,19 @@ export const TermsOfServicePage = () => {
             {/* Content */}
             <div className="container mx-auto px-4 py-12">
                 <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm p-6 md:p-10">
-                    <div className="prose prose-lg max-w-none">
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">1. การยอมรับข้อกำหนด</h2>
-                            <p className="text-gray-700 leading-relaxed">
-                                การเข้าใช้งานและใช้บริการของเว็บไซต์ดูดวงออนไลน์ ถือว่าคุณได้ยอมรับและตกลงที่จะปฏิบัติตามข้อกำหนดและเงื่อนไขการใช้งานนี้ทุกประการ
-                                หากคุณไม่ยอมรับข้อกำหนดเหล่านี้ กรุณาหยุดการใช้งานเว็บไซต์ทันที
-                            </p>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">2. บริการของเรา</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                เว็บไซต์ของเราให้บริการ:
-                            </p>
-                            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-                                <li>แพลตฟอร์มเชื่อมต่อผู้ใช้บริการกับหมอดูมืออาชีพ</li>
-                                <li>ระบบจองและชำระเงินออนไลน์</li>
-                                <li>การให้คำปรึกษาผ่านระบบวิดีโอคอล</li>
-                                <li>บริการดูดวงประเภทต่างๆ เช่น ไพ่ยิปซี, โหราศาสตร์, เลขศาสตร์</li>
-                            </ul>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">3. การสมัครสมาชิกและบัญชีผู้ใช้</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                เพื่อใช้บริการบางอย่าง คุณต้องสร้างบัญชีผู้ใช้ คุณยอมรับว่า:
-                            </p>
-                            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-                                <li>ข้อมูลที่ให้เราทั้งหมดเป็นข้อมูลที่ถูกต้องและเป็นปัจจุบัน</li>
-                                <li>คุณจะรักษาความลับของรหัสผ่านและรับผิดชอบต่อกิจกรรมทั้งหมดภายใต้บัญชีของคุณ</li>
-                                <li>คุณจะแจ้งเราทันทีหากมีการใช้บัญชีโดยไม่ได้รับอนุญาต</li>
-                                <li>คุณต้องมีอายุอย่างน้อย 18 ปี หรือได้รับความยินยอมจากผู้ปกครอง</li>
-                            </ul>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">4. การชำระเงินและการคืนเงิน</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                ข้อกำหนดเกี่ยวกับการชำระเงิน:
-                            </p>
-                            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-                                <li>ราคาบริการจะแสดงเป็นสกุลเงินบาทไทย</li>
-                                <li>คุณต้องชำระเงินล่วงหน้าก่อนการใช้บริการ</li>
-                                <li>การชำระเงินทำผ่านระบบปลอดภัยของผู้ให้บริการชำระเงินที่เชื่อถือได้</li>
-                                <li>การคืนเงินทำได้ภายใน 24 ชั่วโมงก่อนเวลานัดหมาย หักค่าธรรมเนียม 10%</li>
-                                <li>การยกเลิกนัดหมายน้อยกว่า 24 ชั่วโมง จะไม่สามารถคืนเงินได้</li>
-                            </ul>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">5. ความรับผิดชอบของผู้ใช้</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                คุณตกลงที่จะไม่:
-                            </p>
-                            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-                                <li>ใช้บริการเพื่อวัตถุประสงค์ที่ผิดกฎหมายหรือไม่เหมาะสม</li>
-                                <li>แอบอ้างเป็นบุคคลอื่นหรือให้ข้อมูลเท็จ</li>
-                                <li>รบกวนหรือทำลายการทำงานของเว็บไซต์</li>
-                                <li>ละเมิดสิทธิ์ทางทรัพย์สินทางปัญญาของเรา</li>
-                                <li>ใช้ระบบอัตโนมัติหรือบอทในการเข้าถึงบริการ</li>
-                            </ul>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">6. ข้อจำกัดความรับผิด</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                คำแนะนำและการดูดวงที่ให้บริการโดยหมอดูบนแพลตฟอร์มนี้:
-                            </p>
-                            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-                                <li>เป็นเพียงคำแนะนำเชิงความเชื่อและความบันเทิงเท่านั้น</li>
-                                <li>ไม่ควรใช้เป็นเกณฑ์หลักในการตัดสินใจที่สำคัญในชีวิต</li>
-                                <li>เราไม่รับประกันความถูกต้องหรือผลลัพธ์ที่อาจเกิดขึ้น</li>
-                                <li>เราไม่รับผิดชอบต่อการตัดสินใจหรือผลที่ตามมาจากการใช้บริการ</li>
-                            </ul>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">7. ทรัพย์สินทางปัญญา</h2>
-                            <p className="text-gray-700 leading-relaxed">
-                                เนื้อหา โลโก้ รูปภาพ และทรัพย์สินทางปัญญาอื่นๆ บนเว็บไซต์นี้เป็นของเราหรือผู้อนุญาต
-                                คุณไม่สามารถคัดลอก ทำซ้ำ หรือใช้งานโดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษร
-                            </p>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">8. การเปลี่ยนแปลงข้อกำหนด</h2>
-                            <p className="text-gray-700 leading-relaxed">
-                                เราขอสงวนสิทธิ์ในการแก้ไขข้อกำหนดการใช้งานนี้โดยไม่ต้องแจ้งให้ทราบล่วงหน้า
-                                การเปลี่ยนแปลงจะมีผลทันทีเมื่อประกาศบนเว็บไซต์ การใช้บริการต่อไปถือว่าคุณยอมรับการเปลี่ยนแปลงดังกล่าว
-                            </p>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">9. กฎหมายที่ใช้บังคับ</h2>
-                            <p className="text-gray-700 leading-relaxed">
-                                ข้อกำหนดนี้อยู่ภายใต้กฎหมายของประเทศไทย
-                                ข้อพิพาทใดๆ จะอยู่ในเขตอำนาจศาลของประเทศไทย
-                            </p>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">10. ติดต่อเรา</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                หากคุณมีคำถามเกี่ยวกับข้อกำหนดการใช้งานนี้ กรุณาติดต่อเราที่:
-                            </p>
-                            <div className="bg-gray-50 rounded-xl p-6">
-                                <p className="text-gray-700 font-medium">อีเมล: info@horoscope.com</p>
-                                <p className="text-gray-700 font-medium">โทร: 02-123-4567</p>
-                                <p className="text-gray-700 font-medium">ที่อยู่: กรุงเทพมหานคร, ประเทศไทย</p>
+                    {content?.content ? (
+                        <div className="prose prose-lg max-w-none">
+                            <div className="whitespace-pre-wrap text-gray-700 leading-relaxed">
+                                {content.content}
                             </div>
-                        </section>
-                    </div>
+                        </div>
+                    ) : (
+                        <div className="text-center py-12">
+                            <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                            <p className="text-gray-600 mb-4">ยังไม่มีเนื้อหาข้อกำหนดการใช้งาน</p>
+                            <p className="text-sm text-gray-500">กรุณาติดต่อผู้ดูแลระบบ</p>
+                        </div>
+                    )}
 
                     {/* Back Button */}
                     <div className="mt-12 pt-8 border-t border-gray-200">

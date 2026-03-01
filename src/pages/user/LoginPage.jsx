@@ -3,16 +3,21 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
-import { LogIn, Mail, Lock, Chrome } from 'lucide-react';
+import { LogIn, Mail, Lock, Chrome, Eye, EyeOff } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
+import axiosInstance from '../../services/axios';
+import Swal from 'sweetalert2';
 import coverImage from '../../assets/coverlog.jpg';
+import lineLogo from '../../assets/logoline.png';
 
 export const LoginPage = () => {
     const [identifier, setIdentifier] = useState('');
     const [password, setPassword] = useState('');
     const [rememberMe, setRememberMe] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
-    const { login, socialLogin } = useAuth();
+    const { login, socialLogin, loginDirectly } = useAuth();
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
@@ -21,10 +26,18 @@ export const LoginPage = () => {
         setIsLoading(true);
 
         try {
-            await login({ identifier, password, rememberMe });
-            navigate('/');
+            const result = await login({ identifier, password, rememberMe });
+
+            // Redirect based on role
+            if (result?.user?.role === 'admin') {
+                navigate('/admin/dashboard');
+            } else if (result?.user?.role === 'advisor') {
+                navigate('/advisor-dashboard');
+            } else {
+                navigate('/');
+            }
         } catch (err) {
-            setError('เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+            setError(err.message || 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
         } finally {
             setIsLoading(false);
         }
@@ -129,14 +142,21 @@ export const LoginPage = () => {
                                     </div>
                                     <input
                                         id="password"
-                                        type="password"
+                                        type={showPassword ? "text" : "password"}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••"
                                         required
                                         disabled={isLoading}
-                                        className="w-full pl-10 pr-4 py-3 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100 outline-none transition-all disabled:opacity-50"
+                                        className="w-full pl-10 pr-12 py-3 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100 outline-none transition-all disabled:opacity-50"
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                                    >
+                                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                    </button>
                                 </div>
                             </div>
 
@@ -171,31 +191,64 @@ export const LoginPage = () => {
                                 <div className="w-full border-t border-gray-200" />
                             </div>
                             <div className="relative flex justify-center text-xs">
-                                <span className="px-3 bg-white text-gray-500 font-medium">หรือเข้าสู่ระบบด้วย</span>
+                                <span className="px-3 bg-white text-gray-500 font-medium">หรือเข้าสู่ระบบด้วย (จะสร้างบัญชีอัตโนมัติถ้ายังไม่มี)</span>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                type="button"
-                                onClick={() => handleSocialLogin('google')}
-                                disabled={isLoading}
-                                className="flex flex-col items-center justify-center gap-2 py-3 px-4 bg-white border-2 border-gray-200 rounded-xl hover:border-gray-300 hover:bg-gray-50 transition-all disabled:opacity-50 group"
-                            >
-                                <Chrome className="w-6 h-6 text-gray-600 group-hover:text-gray-900" />
-                                <span className="text-xs font-medium text-gray-700">Google</span>
-                            </button>
+                        <div className="flex flex-col gap-4">
+                            {/* Google Login - Custom Button using render prop */}
+                            <GoogleLogin
+                                onSuccess={async (credentialResponse) => {
+                                    try {
+                                        const res = await axiosInstance.post('/auth/google', {
+                                            credential: credentialResponse.credential
+                                        });
+                                        if (res.data.success) {
+                                            loginDirectly(res.data.user, res.data.token);
 
+                                            Swal.fire({
+                                                icon: 'success',
+                                                title: 'เข้าสู่ระบบสำเร็จ',
+                                                text: 'ยินดีต้อนรับเข้าสู่ระบบ',
+                                                timer: 1500,
+                                                showConfirmButton: false
+                                            });
+
+                                            if (res.data.user.role === 'admin') navigate('/admin/dashboard');
+                                            else if (res.data.user.role === 'advisor') navigate('/advisor-dashboard');
+                                            else navigate('/');
+                                        }
+                                    } catch (err) {
+                                        console.error('Google Login Error:', err);
+                                        const errorMsg = err.response?.data?.message || 'การเข้าสู่ระบบด้วย Google ล้มเหลว';
+                                        setError(errorMsg);
+                                        Swal.fire({
+                                            icon: 'error',
+                                            title: 'เข้าสู่ระบบไม่สำเร็จ',
+                                            text: errorMsg
+                                        });
+                                    }
+                                }}
+                                onError={() => {
+                                    console.error('Google Login Failed');
+                                    setError('Google Login Failed');
+                                }}
+                                type="standard"
+                                theme="outline"
+                                size="large"
+                                width="100%"
+                                shape="circle"
+                            />
+
+                            {/* LINE Login Button */}
                             <button
                                 type="button"
                                 onClick={() => handleSocialLogin('line')}
                                 disabled={isLoading}
-                                className="flex flex-col items-center justify-center gap-2 py-3 px-4 bg-white border-2 border-green-500 rounded-xl hover:bg-green-50 transition-all disabled:opacity-50 group"
+                                className="flex items-center justify-center gap-3 w-full h-[50px] bg-[#06C755] hover:bg-[#05b64d] text-white rounded-full shadow-lg transition-all disabled:opacity-50 active:scale-[0.98] border border-transparent"
                             >
-                                <svg className="w-6 h-6 text-green-600" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
-                                </svg>
-                                <span className="text-xs font-medium text-green-700">LINE</span>
+                                <img src={lineLogo} alt="LINE" className="w-8 h-8 object-contain" />
+                                <span className="text-lg font-bold tracking-wide">LINE Login</span>
                             </button>
                         </div>
 
@@ -210,6 +263,6 @@ export const LoginPage = () => {
                     </div>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
